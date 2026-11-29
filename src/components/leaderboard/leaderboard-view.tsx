@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { useAuth } from "@/components/auth/auth-context";
 import { TraderLink } from "@/components/common/trader-link";
+import { TraderAvatar } from "@/components/social/trader-avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -220,9 +221,7 @@ function TradersLeaderboard({ tabs }: { tabs: ReactNode }) {
                 <TableCell className={cn("tabular text-muted-foreground", STICKY_RANK)}>{e.rank}</TableCell>
                 <TableCell className={STICKY_TRADER}>
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex size-7 items-center justify-center rounded-full bg-secondary font-semibold text-[11px] text-primary">
-                      {e.handle.slice(0, 2).toUpperCase()}
-                    </span>
+                    <TraderAvatar handle={e.handle} isDemo={e.source === "demo"} className="size-7" />
                     <TraderLink wallet={e.wallet} handle={e.handle} verified={e.verified} window={window} />
                     {explorer ? (
                       <a

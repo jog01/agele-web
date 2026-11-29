@@ -280,7 +280,7 @@ function FeedCard({
     <article className="rounded-xl border border-border bg-card p-5 transition-colors hover:border-border/80">
       <div className="flex items-start gap-3">
         {hasTrader ? (
-          <TraderAvatar handle={item.handle} avatarUrl={item.avatarUrl} />
+          <TraderAvatar handle={item.handle} avatarUrl={item.avatarUrl} isDemo={item.source === "demo"} />
         ) : (
           <AssetAvatar imageUrl={item.imageUrl} className="size-8 shrink-0" />
         )}
@@ -379,6 +379,7 @@ function FeedCard({
                     key={member.wallet}
                     handle={member.handle}
                     avatarUrl={member.avatarUrl}
+                    isDemo={item.source === "demo"}
                     size="sm"
                     className="ring-2 ring-card"
                   />
@@ -690,7 +691,7 @@ export function FeedView() {
               <ul className="divide-y divide-border/50">
                 {(board?.entries ?? []).slice(0, 6).map((t) => (
                   <li key={t.wallet} className="flex items-center gap-2.5 py-2.5 first:pt-0 last:pb-0">
-                    <TraderAvatar handle={t.handle} size="sm" />
+                    <TraderAvatar handle={t.handle} isDemo={t.source === "demo"} size="sm" />
                     <div className="min-w-0 flex-1">
                       <TraderLink
                         wallet={t.wallet}

@@ -54,7 +54,6 @@ function ProfileMeta({ profile }: { profile: components["schemas"]["TraderProfil
               {mutuals.preview.slice(0, 3).map((mutual, index) => (
                 <TraderAvatar
                   key={mutual.wallet ?? index}
-                  handle={mutual.wallet ?? "mutual"}
                   avatarUrl={mutual.avatarUrl}
                   className="size-4 ring-2 ring-card"
                 />
@@ -230,6 +229,7 @@ export function TraderProfileView({
                   handle={data.handle}
                   displayName={data.displayName}
                   avatarUrl={data.avatarUrl}
+                  isDemo={data.dataSource === "demo"}
                   size="lg"
                   className="size-11"
                 />

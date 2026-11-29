@@ -77,12 +77,14 @@ type Thesis = { mint: string; thesisId: string; postId: string; symbol: string; 
 
 function NotificationRow({
   item,
+  isDemo,
   now,
   close,
   openThesis,
   markOpened,
 }: {
   item: Notification;
+  isDemo: boolean;
   now: number;
   close: () => void;
   openThesis: (thesis: Thesis) => void;
@@ -103,8 +105,13 @@ function NotificationRow({
     <>
       <span aria-hidden="true" className={cn("mt-3.5 size-1.5 rounded-full", unread && "bg-primary")} />
       <span aria-hidden="true">
-        {actorName ? (
-          <TraderAvatar handle={actorName} avatarUrl={actor?.avatarUrl} />
+        {actor ? (
+          <TraderAvatar
+            handle={actor.handle}
+            displayName={actor.displayName}
+            avatarUrl={actor.avatarUrl}
+            isDemo={isDemo}
+          />
         ) : (
           <Image src="/agele-mark.svg" alt="" width={32} height={32} />
         )}
@@ -423,6 +430,7 @@ export function NotificationCenter() {
                           <NotificationRow
                             key={item.id}
                             item={item}
+                            isDemo={source === "demo"}
                             now={now}
                             close={() => changeOpen(false)}
                             openThesis={setPanel}
