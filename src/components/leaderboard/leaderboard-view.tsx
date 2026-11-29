@@ -223,7 +223,7 @@ function TradersLeaderboard({ tabs }: { tabs: ReactNode }) {
                     <span className="inline-flex size-7 items-center justify-center rounded-full bg-secondary font-semibold text-[11px] text-primary">
                       {e.handle.slice(0, 2).toUpperCase()}
                     </span>
-                    <TraderLink wallet={e.wallet} handle={e.handle} window={window} />
+                    <TraderLink wallet={e.wallet} handle={e.handle} verified={e.verified} window={window} />
                     {explorer ? (
                       <a
                         href={explorer(e.wallet)}

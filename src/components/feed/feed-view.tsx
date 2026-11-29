@@ -289,7 +289,12 @@ function FeedCard({
             <div className="flex flex-wrap items-center gap-1.5">
               {hasTrader && (
                 <>
-                  <TraderLink wallet={item.wallet} handle={item.handle} className="font-medium text-sm" />
+                  <TraderLink
+                    wallet={item.wallet}
+                    handle={item.handle}
+                    verified={item.verified}
+                    className="font-medium text-sm"
+                  />
                   <span className="text-muted-foreground text-xs">·</span>
                 </>
               )}
@@ -382,7 +387,12 @@ function FeedCard({
               <ul aria-label="Traders in this group" className="flex flex-wrap gap-x-2 gap-y-1">
                 {item.members.map((member) => (
                   <li key={member.wallet}>
-                    <TraderLink wallet={member.wallet} handle={member.handle} className="text-xs" />
+                    <TraderLink
+                      wallet={member.wallet}
+                      handle={member.handle}
+                      verified={member.verified}
+                      className="text-xs"
+                    />
                   </li>
                 ))}
               </ul>
@@ -685,6 +695,7 @@ export function FeedView() {
                       <TraderLink
                         wallet={t.wallet}
                         handle={t.handle}
+                        verified={t.verified}
                         className="block truncate font-medium text-sm"
                       />
                       <div className="tabular text-xs">

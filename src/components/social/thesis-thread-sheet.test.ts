@@ -13,6 +13,7 @@ afterEach(() => {
 
 it("pages to and focuses the thesis version linked by a notification", async () => {
   const thesis: Comment = {
+    verified: false,
     id: "root",
     kind: "thesis",
     wallet: "author",

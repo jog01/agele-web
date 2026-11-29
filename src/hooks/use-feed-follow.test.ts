@@ -35,6 +35,7 @@ function ok(data: unknown) {
   return { data, response: new Response(null, { status: 200 }) };
 }
 const thesis: Extract<FeedItem, { kind: "thesis" }> = {
+  verified: false,
   id: "1",
   thesisId: "1",
   positionId: "pos-1",
@@ -60,6 +61,8 @@ const thesis: Extract<FeedItem, { kind: "thesis" }> = {
   createdAt: 100,
 };
 const trade: Extract<FeedItem, { kind: "trade" }> = {
+  verified: false,
+  name: "Solana",
   id: "2",
   mint: "mint",
   symbol: "SOL",
@@ -92,6 +95,7 @@ function board(isFollowing: boolean): LeaderboardPage & { dataSource: "demo" } {
       {
         wallet: "writer",
         handle: "Writer",
+        verified: false,
         rank: 1,
         pnlUsd: 1,
         pnlPct: 1,

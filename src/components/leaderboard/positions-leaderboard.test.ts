@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
 
 const position: RankedPosition = {
   rank: 1,
-  trader: { wallet: "wallet", handle: "orca", displayName: "Orca Trader", avatarUrl: null },
+  trader: { wallet: "wallet", handle: "orca", displayName: "Orca Trader", avatarUrl: null, verified: true },
   token: { mint: "mint", symbol: "SOL", name: "Solana", imageUrl: null },
   positionId: "first-episode",
   thesis: { id: "thesis-id", body: "Waited for the close.", createdAt: 100 },
@@ -73,7 +73,7 @@ it("loads server-ranked pages and opens an exact position episode separately fro
           rank: 2,
           positionId: "second-episode",
           thesis: null,
-          trader: { ...position.trader, handle: "ray", displayName: null },
+          trader: { ...position.trader, handle: "ray", displayName: null, verified: false },
         },
       ]),
     );
@@ -86,7 +86,10 @@ it("loads server-ranked pages and opens an exact position episode separately fro
   expect(view.getByText("Avg. entry MC $1M")).toBeDefined();
   expect(view.getByText("Invested $500 · Held 1h")).toBeDefined();
   expect(view.getByText("+50.00%")).toBeDefined();
-  expect(view.getByRole("link", { name: "Orca Trader" }).getAttribute("href")).toBe("/traders/wallet");
+  expect(view.getByRole("link", { name: "Orca Trader Verified trader" }).getAttribute("href")).toBe(
+    "/traders/wallet",
+  );
+  expect(view.getByRole("img", { name: "Verified trader" })).toBeTruthy();
 
   fireEvent.click(view.getByRole("button", { name: "Open Orca Trader's SOL position replay" }));
   const url = new URLSearchParams(window.location.search);
@@ -101,7 +104,7 @@ it("loads server-ranked pages and opens an exact position episode separately fro
 
   fireEvent.click(view.getByRole("button", { name: "Load more" }));
   expect(await view.findByRole("link", { name: "ray" })).toBeDefined();
-  expect(view.getByRole("link", { name: "Orca Trader" })).toBeDefined();
+  expect(view.getByRole("link", { name: "Orca Trader Verified trader" })).toBeDefined();
   expect(view.queryByRole("button", { name: "Load more" })).toBeNull();
   expect(get).toHaveBeenNthCalledWith(2, "/v1/leaderboard/positions", {
     params: { query: expect.objectContaining({ window: "all", cursor: "next-page" }) },

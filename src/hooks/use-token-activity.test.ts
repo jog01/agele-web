@@ -33,6 +33,7 @@ const position: NonNullable<components["schemas"]["TokenPosition"]> = {
   realizedPnlUsd: -5,
 };
 const trader: components["schemas"]["TokenTrader"] = {
+  verified: true,
   wallet: "wallet-a",
   handle: "alice",
   buys: 2,
@@ -191,6 +192,7 @@ describe("token traders", () => {
     expect(view.getByRole("link", { name: /alice/ }).getAttribute("href")).toBe(
       "https://solscan.io/account/wallet-a",
     );
+    expect(view.getByRole("img", { name: "Verified trader" })).toBeTruthy();
     expect(view.getByText("+$15.00")).toBeTruthy();
     get.mockRejectedValue(new Error("offline"));
     fireEvent.click(view.getByRole("button", { name: "Load more" }));
@@ -377,6 +379,7 @@ describe("holders", () => {
       trader: {
         wallet: "trader-wallet",
         handle: "alice",
+        verified: true,
         displayName: "Alice",
         avatarUrl: null,
         avgHoldSeconds: 15120,
@@ -411,7 +414,8 @@ describe("holders", () => {
       );
     const { wrapper } = setup(demoAuth);
     const view = render(createElement(HoldersPanel, { mint: "mint" }), { wrapper });
-    const link = await view.findByRole("link", { name: "Alice" });
+    const link = await view.findByRole("link", { name: "Alice, Verified trader" });
+    expect(view.getByRole("img", { name: "Verified trader" })).toBeTruthy();
     expect(link.getAttribute("href")).toBe("/traders/trader-wallet");
     expect(view.getByText("@alice")).toBeTruthy();
     expect(view.getByText("4h 12m")).toBeTruthy();
@@ -451,6 +455,7 @@ describe("holders", () => {
             trader: {
               wallet: "trader-wallet",
               handle: null,
+              verified: false,
               displayName: null,
               avatarUrl: null,
               avgHoldSeconds: null,

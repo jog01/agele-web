@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { AuthContext, type AuthState, demoAuth } from "@/components/auth/auth-context";
@@ -27,6 +27,7 @@ const signedIn: AuthState = {
 };
 
 const thesisPost: Extract<FeedItem, { kind: "thesis" }> = {
+  verified: false,
   id: "first",
   thesisId: "thesis-1",
   positionId: "pos-1",
@@ -53,6 +54,8 @@ const thesisPost: Extract<FeedItem, { kind: "thesis" }> = {
 };
 
 const tradePost: Extract<FeedItem, { kind: "trade" }> = {
+  verified: false,
+  name: "Solana",
   id: "trade-1",
   kind: "trade",
   eventType: "bought",
@@ -146,6 +149,32 @@ function routeGet(handlers: {
   );
 }
 
+it("verifies only identities explicitly marked by the feed API", async () => {
+  const group: Extract<FeedItem, { kind: "multi-user" }> = {
+    ...tradePost,
+    id: "group",
+    kind: "multi-user",
+    eventType: "multi-user",
+    traderCount: 2,
+    members: [
+      { wallet: "first", handle: "First", avatarUrl: null, verified: true },
+      { wallet: "second", handle: "Second", avatarUrl: null, verified: false },
+    ],
+  };
+  routeGet({ feed: async () => feedOk([{ ...thesisPost, verified: true }, tradePost, group]) });
+  renderFeed();
+  const badge = { name: "Verified trader" };
+  const [, , groupCard] = await screen.findAllByRole("article");
+  expect(
+    within(screen.getByRole("link", { name: "Orca Verified trader" })).getByRole("img", badge),
+  ).toBeTruthy();
+  expect(within(screen.getByRole("link", { name: "Orca" })).queryByRole("img", badge)).toBeNull();
+  expect(within(groupCard!).getAllByRole("img", badge)).toHaveLength(1);
+  expect(
+    within(screen.getByRole("link", { name: "First Verified trader" })).getByRole("img", badge),
+  ).toBeTruthy();
+});
+
 it("shows named post and trader skeletons independently, then replaces only resolved content", async () => {
   const feedReq = deferred();
   const boardReq = deferred();
@@ -213,7 +242,7 @@ it("keeps activity without a position linked to the token in the Trades filter",
     kind: "multi-user",
     eventType: "multi-user",
     traderCount: 3,
-    members: [{ wallet: "group-member", handle: "group-member", avatarUrl: null }],
+    members: [{ wallet: "group-member", handle: "group-member", avatarUrl: null, verified: false }],
   };
   routeGet({
     feed: async ({ types }) =>
@@ -249,6 +278,7 @@ it("shows only the token symbol on a system chip when market cap is unavailable"
 it("renders token events without trader actions, and uses real milestone and new-trader details", async () => {
   const token = {
     mint: "listed",
+    name: "New token",
     symbol: "NEW",
     imageUrl: null,
     source: "demo",

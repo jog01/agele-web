@@ -8,6 +8,7 @@ import { TokenAssetAvatar } from "@/components/common/token-asset-avatar";
 import { PositionReplayLink } from "@/components/social/position-replay-link";
 import { type ActiveThesisThread, ThesisThreadSheet } from "@/components/social/thesis-thread-sheet";
 import { TraderAvatar } from "@/components/social/trader-avatar";
+import { VERIFIED_TRADER_LABEL, VerifiedBadge } from "@/components/social/verified-badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useNow } from "@/hooks/use-now";
@@ -201,8 +202,9 @@ function HolderRow({
         size="sm"
       />
       <span className="min-w-0">
-        <span className="block truncate font-medium text-sm group-hover:text-primary group-hover:underline">
-          {traderName}
+        <span className="flex items-center gap-1 font-medium text-sm group-hover:text-primary group-hover:underline">
+          <span className="truncate">{traderName}</span>
+          <VerifiedBadge verified={trader.verified} />
         </span>
         <span className="flex flex-wrap gap-x-2 text-muted-foreground">
           {trader.displayName && trader.handle && <span className="truncate">@{trader.handle}</span>}
@@ -224,7 +226,7 @@ function HolderRow({
             trader.wallet ? (
               <Link
                 href={`/traders/${encodeURIComponent(trader.wallet)}`}
-                aria-label={traderName}
+                aria-label={trader.verified ? `${traderName}, ${VERIFIED_TRADER_LABEL}` : traderName}
                 className="group flex min-w-0 items-center gap-2 rounded-sm focus-visible:outline-2 focus-visible:outline-foreground/50 focus-visible:outline-offset-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
               >
                 {identity}
@@ -488,13 +490,18 @@ export function TradersPanel({ mint }: { mint: string }) {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      {trader.handle ? `@${trader.handle}` : shortAddress(trader.wallet)}
+                      <span className="inline-flex items-center gap-1">
+                        {trader.handle ? `@${trader.handle}` : shortAddress(trader.wallet)}{" "}
+                        <VerifiedBadge verified={trader.verified} />
+                      </span>
                       <span className="block font-mono text-muted-foreground text-xs">
                         {shortAddress(trader.wallet)}
                       </span>
                     </a>
                   ) : trader.handle ? (
-                    `@${trader.handle}`
+                    <span className="inline-flex items-center gap-1">
+                      @{trader.handle} <VerifiedBadge verified={trader.verified} />
+                    </span>
                   ) : (
                     "Unknown trader"
                   )}

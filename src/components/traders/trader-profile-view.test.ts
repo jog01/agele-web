@@ -48,6 +48,7 @@ const profilePath = "/v1/traders/{wallet}";
 const tradesPath = "/v1/traders/{wallet}/trades";
 const stats = { pnlUsd: 2, pnlPct: 5, volumeUsd: 100, trades: 2, winRatePct: 50, rank: 9 };
 const profile: components["schemas"]["TraderProfile"] = {
+  verified: false,
   wallet,
   handle: "Orca",
   displayName: null,
@@ -262,6 +263,7 @@ it("renders displayName, bio, and API-provided position imageUrl when present", 
         {
           ...profile,
           displayName: "Orca Prime",
+          verified: true,
           bio: "Momentum trader tracking Solana liquidity.",
           positions: [
             {
@@ -282,7 +284,8 @@ it("renders displayName, bio, and API-provided position imageUrl when present", 
     )
     .mockResolvedValueOnce(ok({ trades: [], nextCursor: null }, "demo"));
   renderProfile();
-  expect(await screen.findByRole("heading", { name: "Orca Prime" })).toBeDefined();
+  expect(await screen.findByRole("heading", { name: "Orca Prime Verified trader" })).toBeDefined();
+  expect(screen.getByRole("img", { name: "Verified trader" })).toBeTruthy();
   expect(screen.getByText("@Orca")).toBeDefined();
   expect(screen.getByText("Momentum trader tracking Solana liquidity.")).toBeDefined();
   const link = await screen.findByRole("button", { name: "SOL" });
