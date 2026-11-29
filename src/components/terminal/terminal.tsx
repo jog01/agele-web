@@ -4,6 +4,8 @@ import { type CSSProperties, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useLiveCandles } from "@/hooks/use-live-candles";
+import { useTokenLaunchTime } from "@/hooks/use-pulse";
+import type { Interval } from "@/lib/api/client";
 import { useToken } from "@/lib/api/queries";
 import { tokenSupply } from "@/lib/candles";
 import { cn } from "@/lib/utils";
@@ -24,10 +26,35 @@ import {
 } from "./use-panel-layout";
 import "./terminal.css";
 
+const YOUNG_TOKEN_SECONDS = 15 * 60;
+
+function chartVisit(mint: string) {
+  return {
+    mint,
+    openedAt: Math.floor(Date.now() / 1000),
+    young: undefined as boolean | undefined,
+    interval: undefined as Interval | undefined,
+  };
+}
+
 export function Terminal({ mint }: { mint: string }) {
   const { data: token, isError } = useToken(mint);
-  const interval = useTerminalStore((state) => state.interval);
-  const series = useLiveCandles(mint, interval);
+  const preferredInterval = useTerminalStore((state) => state.interval);
+  const setPreferredInterval = useTerminalStore((state) => state.setInterval);
+  const { data: launchedAt, isPending: isLaunchPending } = useTokenLaunchTime(mint);
+  const [opening, setOpening] = useState(() => chartVisit(mint));
+  const visit = opening.mint === mint ? opening : chartVisit(mint);
+  const age = launchedAt == null ? null : visit.openedAt - launchedAt;
+  const young = visit.young ?? (age === null ? undefined : age >= 0 && age < YOUNG_TOKEN_SECONDS);
+  if (visit !== opening || young !== opening.young) setOpening({ ...visit, young });
+
+  const interval = visit.interval ?? (young ? "1m" : preferredInterval);
+  const series = useLiveCandles(mint, interval, !isLaunchPending);
+  function selectInterval(interval: Interval) {
+    if (isLaunchPending) return;
+    setOpening({ ...visit, young, interval });
+    if (!young) setPreferredInterval(interval);
+  }
   const close = series.data.at(-1)?.close;
   const price = close ?? token?.priceUsd ?? null;
   const supply = tokenSupply(token);
@@ -99,6 +126,8 @@ export function Terminal({ mint }: { mint: string }) {
               mint={mint}
               symbol={token?.symbol ?? ""}
               interval={interval}
+              intervalPending={isLaunchPending}
+              onIntervalChange={selectInterval}
               series={series}
               supply={supply}
             />
