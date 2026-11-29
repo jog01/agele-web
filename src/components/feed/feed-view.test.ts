@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { AuthContext, type AuthState, demoAuth } from "@/components/auth/auth-context";
-import type { FeedItem } from "@/lib/api/client";
+import type { FeedItem, LeaderboardPage } from "@/lib/api/client";
 import { FeedView } from "./feed-view";
 
 const { get, post, put, del } = vi.hoisted(() => ({
@@ -192,6 +192,32 @@ it("shows named post and trader skeletons independently, then replaces only reso
   ).toBe("https://example.com/sol.webp");
   expect(screen.queryByRole("status", { name: "Loading feed" })).toBeNull();
   expect(screen.getByRole("status", { name: "Loading traders to watch" })).toBeDefined();
+});
+
+it("shows the API avatar in Traders to watch", async () => {
+  const avatarUrl = "https://example.com/orca.webp";
+  const board: LeaderboardPage = {
+    window: "7d",
+    entries: [
+      {
+        rank: 1,
+        wallet: "orca-wallet",
+        handle: "Orca",
+        avatarUrl,
+        verified: false,
+        pnlUsd: 250,
+        pnlPct: 5,
+        volumeUsd: 10000,
+        trades: 12,
+        winRatePct: 60,
+        source: "demo",
+      },
+    ],
+  };
+  routeGet({ leaderboard: async () => ok(board, { "X-Data-Source": "demo" }) });
+  renderFeed();
+  const link = await screen.findByRole("link", { name: "Orca" });
+  expect(link.closest("li")?.querySelector("img")?.getAttribute("src")).toBe(avatarUrl);
 });
 
 it("links a trade to the thesis on its exact position episode without leaving the feed", async () => {

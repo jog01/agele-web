@@ -221,7 +221,12 @@ function TradersLeaderboard({ tabs }: { tabs: ReactNode }) {
                 <TableCell className={cn("tabular text-muted-foreground", STICKY_RANK)}>{e.rank}</TableCell>
                 <TableCell className={STICKY_TRADER}>
                   <div className="flex items-center gap-2">
-                    <TraderAvatar handle={e.handle} isDemo={e.source === "demo"} className="size-7" />
+                    <TraderAvatar
+                      handle={e.handle}
+                      avatarUrl={e.avatarUrl}
+                      isDemo={e.source === "demo"}
+                      className="size-7"
+                    />
                     <TraderLink wallet={e.wallet} handle={e.handle} verified={e.verified} window={window} />
                     {explorer ? (
                       <a
