@@ -5,10 +5,16 @@ describe("format", () => {
   it("formats prices across magnitudes", () => {
     expect(formatPrice(182.4)).toBe("$182.40");
     expect(formatPrice(0.94)).toBe("$0.94");
-    expect(formatPrice(0.0000231)).toBe("$0.0{4}231");
-    expect(formatPrice(0.00001)).toBe("$0.0{4}1");
-    expect(formatPrice(0.000099999)).toBe("$0.0{3}1");
+    expect(formatPrice(0.0001)).toBe("$0.0001");
+    expect(formatPrice(0)).toBe("$0");
     expect(formatPrice(Number.NaN)).toBe(DASH);
+  });
+
+  it("renders the rounded leading-zero count as subscript digits", () => {
+    expect(formatPrice(0.0000231)).toBe("$0.0₄231");
+    expect(formatPrice(0.00001)).toBe("$0.0₄1");
+    expect(formatPrice(0.000099999)).toBe("$0.0₃1");
+    expect(formatPrice(-1.234e-11)).toBe("-$0.0₁₀1234");
   });
 
   it("signs percentages", () => {
