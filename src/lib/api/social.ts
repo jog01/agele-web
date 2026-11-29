@@ -26,8 +26,13 @@ export async function socialHeaders(auth?: SocialAuth) {
   return { Authorization: `Bearer ${token}` };
 }
 
-export function feedQuery(scope: FeedScope, auth: SocialAuth, filters = DEFAULT_FEED_FILTERS, ready = true) {
-  const params = feedFilterParams(filters);
+export function feedQuery(
+  scope: FeedScope,
+  auth: SocialAuth,
+  filters = DEFAULT_FEED_FILTERS[scope],
+  ready = true,
+) {
+  const params = feedFilterParams(scope, filters);
   return infiniteQueryOptions({
     queryKey: ["feed", socialViewer(auth), scope, params],
     initialPageParam: undefined as string | undefined,

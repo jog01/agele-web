@@ -33,8 +33,8 @@ import { feedItemContent } from "@/lib/api/social";
 import {
   activeFeedFilterCount,
   DEFAULT_FEED_FILTERS,
-  FEED_PRESETS,
   type FeedFilters,
+  feedPresets,
   readFeedFilters,
   saveFeedFilters,
 } from "@/lib/feed-filters";
@@ -476,7 +476,7 @@ export function FeedView() {
   const [activeThread, setActiveThread] = useState<ActiveThesisThread | null>(null);
   const auth = useAuth();
   const now = useNow(30_000);
-  const filters = preferences?.[scope] ?? DEFAULT_FEED_FILTERS;
+  const filters = preferences?.[scope] ?? DEFAULT_FEED_FILTERS[scope];
   const feed = useFeed(scope, filters, preferences !== undefined);
   const reactToPost = useReactToPost();
   const { data: board, isPending: boardPending } = useQuery(socialQueries.leaderboard("7d", auth));
@@ -496,7 +496,7 @@ export function FeedView() {
       item.kind === "thesis" ? [[`${item.wallet}:${item.mint}:${item.positionId}`, item.thesisId]] : [],
     ),
   );
-  const hasFilters = activeFeedFilterCount(filters) > 0;
+  const hasFilters = activeFeedFilterCount(scope, filters) > 0;
   const needsAuth = scope === "following" && !auth.authenticated;
   const emptyFollowing =
     scope === "following" &&
@@ -549,7 +549,7 @@ export function FeedView() {
             aria-label="Feed filter"
             className="flex items-center gap-1 rounded-lg border border-border bg-card p-1"
           >
-            {FEED_PRESETS.map(({ label, activities }) => {
+            {feedPresets(scope).map(({ label, activities }) => {
               const selected =
                 filters.activities.length === activities.length &&
                 activities.every((type) => filters.activities.includes(type));
@@ -569,7 +569,7 @@ export function FeedView() {
               );
             })}
           </fieldset>
-          <FeedFilterSheet filters={filters} onApply={applyFilters} />
+          <FeedFilterSheet scope={scope} filters={filters} onApply={applyFilters} />
         </div>
       </div>
 

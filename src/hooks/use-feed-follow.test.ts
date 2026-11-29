@@ -195,6 +195,18 @@ describe("feed paging and union handling", () => {
     unmount();
   });
 
+  it("omits Global-only event types from explicit Following filters", async () => {
+    get.mockResolvedValue(ok({ items: [], nextCursor: null }));
+    const { wrapper } = setup(signedIn);
+    const { result, unmount } = renderHook(
+      () => useFeed("following", { activities: ["bought", "price-spike", "new-listing"] }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(get.mock.calls[0][1].params.query).toMatchObject({ scope: "following", types: "bought" });
+    unmount();
+  });
+
   it("uses bearer auth and viewer-isolated feed and leaderboard caches", async () => {
     get.mockResolvedValue(ok({ items: [], nextCursor: null }));
     const { qc, wrapper } = setup(signedIn);

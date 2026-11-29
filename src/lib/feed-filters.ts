@@ -1,6 +1,6 @@
 import type { FeedItem, FeedScope } from "@/lib/api/client";
 
-export const FEED_ACTIVITIES = [
+const FEED_ACTIVITIES = [
   ["bought", "Buys"],
   ["sold", "Sells"],
   ["closed", "Closed positions"],
@@ -27,13 +27,24 @@ export type FeedFilters = Partial<Record<FeedUsdField, number>> & { activities: 
 
 const TRADE_ACTIVITIES = ["bought", "sold", "closed", "multi-user", "increased"] as const;
 
-export const FEED_PRESETS = [
-  { label: "All", activities: FEED_ACTIVITIES.map(([value]) => value) },
-  { label: "Trades", activities: TRADE_ACTIVITIES },
-  { label: "Theses", activities: ["thesis"] },
-] as const;
+export function feedActivities(scope: FeedScope) {
+  return FEED_ACTIVITIES.filter(
+    ([type]) => scope === "global" || (type !== "price-spike" && type !== "new-listing"),
+  );
+}
 
-export const DEFAULT_FEED_FILTERS: FeedFilters = { activities: FEED_PRESETS[0].activities };
+export function feedPresets(scope: FeedScope) {
+  return [
+    { label: "All", activities: DEFAULT_FEED_FILTERS[scope].activities },
+    { label: "Trades", activities: TRADE_ACTIVITIES },
+    { label: "Theses", activities: ["thesis"] },
+  ] as const;
+}
+
+export const DEFAULT_FEED_FILTERS: Record<FeedScope, FeedFilters> = {
+  global: { activities: feedActivities("global").map(([value]) => value) },
+  following: { activities: feedActivities("following").map(([value]) => value) },
+};
 
 const LEGACY_ALL_ACTIVITIES: readonly FeedActivity[] = [
   "bought",
@@ -45,18 +56,18 @@ const LEGACY_ALL_ACTIVITIES: readonly FeedActivity[] = [
   "new-trader",
 ];
 
-export function feedFilterParams({ activities, ...amounts }: FeedFilters) {
+export function feedFilterParams(scope: FeedScope, { activities, ...amounts }: FeedFilters) {
+  const available = DEFAULT_FEED_FILTERS[scope].activities;
+  const selected = available.filter((value) => activities.includes(value));
   return {
     ...amounts,
-    types: FEED_ACTIVITIES.map(([value]) => value)
-      .filter((value) => activities.includes(value))
-      .join(","),
+    types: (selected.length ? selected : available).join(","),
   };
 }
 
-export function activeFeedFilterCount(filters: FeedFilters) {
+export function activeFeedFilterCount(scope: FeedScope, filters: FeedFilters) {
   return (
-    Number(filters.activities.length !== FEED_ACTIVITIES.length) +
+    Number(filters.activities.length !== DEFAULT_FEED_FILTERS[scope].activities.length) +
     Number(filters.minSizeUsd !== undefined) +
     Number(filters.minPortfolioUsd !== undefined) +
     Number(filters.minMarketCapUsd !== undefined || filters.maxMarketCapUsd !== undefined)
@@ -68,12 +79,13 @@ function storageKey(scope: FeedScope) {
 }
 
 export function readFeedFilters(scope: FeedScope): FeedFilters {
+  const defaults = DEFAULT_FEED_FILTERS[scope];
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(storageKey(scope)) ?? "null");
-    if (!saved || typeof saved !== "object" || !("activities" in saved)) return DEFAULT_FEED_FILTERS;
+    if (!saved || typeof saved !== "object" || !("activities" in saved)) return defaults;
     const selected: unknown = saved.activities;
     const activities = Array.isArray(selected)
-      ? FEED_ACTIVITIES.map(([value]) => value).filter((value) => selected.includes(value))
+      ? defaults.activities.filter((value) => selected.includes(value))
       : [];
     const isLegacy = !("version" in saved);
     const wasAll =
@@ -88,7 +100,7 @@ export function readFeedFilters(scope: FeedScope): FeedFilters {
       activities.push("increased");
     }
     const filters: FeedFilters = {
-      activities: activities.length && !wasAll ? activities : DEFAULT_FEED_FILTERS.activities,
+      activities: activities.length && !wasAll ? activities : defaults.activities,
     };
     for (const field of FEED_USD_FIELDS) {
       const value = (saved as Record<string, unknown>)[field];
@@ -104,7 +116,7 @@ export function readFeedFilters(scope: FeedScope): FeedFilters {
     }
     return filters;
   } catch {
-    return DEFAULT_FEED_FILTERS;
+    return defaults;
   }
 }
 

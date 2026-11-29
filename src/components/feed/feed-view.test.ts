@@ -498,6 +498,32 @@ it("validates drafts, saves applied filters per scope, and resets only on Apply"
   expect(screen.getByRole("button", { name: "Filters" })).toBeDefined();
 });
 
+it("hides Global-only activities from Following and recovers a saved system-only selection", async () => {
+  localStorage.setItem(
+    "agele:feed-filters:following",
+    JSON.stringify({ activities: ["price-spike", "new-listing"], version: 2 }),
+  );
+  routeGet({});
+  renderFeed(signedIn);
+  await screen.findByText("No feed activity yet.");
+  fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+  expect(screen.getByRole("checkbox", { name: "Price spikes" })).toBeDefined();
+  expect(screen.getByRole("checkbox", { name: "New listings" })).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  fireEvent.click(screen.getByRole("button", { name: "following" }));
+  await screen.findByText("You aren't following any traders yet");
+  expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("true");
+  const query = get.mock.calls.filter(([path]) => path === "/v1/feed").at(-1)?.[1].params.query;
+  expect(query).toMatchObject({
+    scope: "following",
+    types: "bought,sold,closed,thesis,milestone,multi-user,new-trader,increased",
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+  expect(screen.queryByRole("checkbox", { name: "Price spikes" })).toBeNull();
+  expect(screen.queryByRole("checkbox", { name: "New listings" })).toBeNull();
+  expect(screen.getByRole("checkbox", { name: "Position increases" })).toBeDefined();
+});
+
 it("publishes a thesis from the feed composer via POST /v1/tokens/{mint}/theses", async () => {
   routeGet({ feed: () => Promise.resolve(feedOk([thesisPost])) });
   post.mockResolvedValue(ok({ id: "new-thesis" }));

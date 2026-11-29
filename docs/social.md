@@ -47,7 +47,8 @@ flowchart LR
 ```
 
 All activity explicitly requests buys, increases, sells, closed trades, theses,
-milestones, multi-user trades, new traders, price spikes, and new listings.
+milestones, multi-user trades, and new traders. Global also offers and requests
+price spikes and new listings.
 Trades and Theses are shortcuts for the same activity checklist. The API applies
 the selection and USD bounds; price spikes and new listings are token events
 with no trader or thread and are eligible only in Global without trader-specific
