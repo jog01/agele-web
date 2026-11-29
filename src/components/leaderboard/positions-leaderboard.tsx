@@ -135,6 +135,7 @@ function PositionRow({
           className="positions-board-profile"
           wallet={trader.wallet}
           handle={traderName}
+          verified={trader.verified}
           window={window === "all" ? undefined : window}
         />
         {labelDemo && entry.source === "demo" && <span className="positions-board-source text-xs">Demo</span>}

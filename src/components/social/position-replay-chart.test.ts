@@ -61,6 +61,7 @@ const position: TraderPosition = {
   ],
 };
 const thesis: Comment = {
+  verified: false,
   id: "post",
   body: "I exited.",
   handle: "trader",

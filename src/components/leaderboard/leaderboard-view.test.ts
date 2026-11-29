@@ -29,6 +29,7 @@ const board: LeaderboardPage & { dataSource: "demo" | "indexed" } = {
       rank: 1,
       wallet: "test-wallet",
       handle: "Orca",
+      verified: false,
       pnlUsd: 250,
       pnlPct: 5,
       volumeUsd: 10000,
@@ -86,6 +87,17 @@ it("links to Positions without changing the current Traders window", () => {
   expect(getByRole("link", { name: "Traders" }).getAttribute("aria-current")).toBe("page");
   expect(getByRole("link", { name: "Positions" }).getAttribute("href")).toBe(
     "/leaderboard?window=7d&tab=positions",
+  );
+});
+
+it("shows the verification badge on verified ranking entries", () => {
+  state.query.mockReturnValue({
+    data: { ...board, entries: [{ ...board.entries[0], verified: true }] },
+    isPending: false,
+  });
+  const { getByRole } = renderBoard();
+  expect(getByRole("img", { name: "Verified trader" }).closest("a")?.getAttribute("href")).toBe(
+    "/traders/test-wallet?window=7d",
   );
 });
 

@@ -15,6 +15,7 @@ const thesis: NonNullable<components["schemas"]["TraderProfile"]["mostLikedThesi
     thesisId: "thread",
     wallet: "trader-wallet",
     handle: "northstar",
+    verified: false,
     avatarUrl: null,
     source: "demo",
     mint: "sol-mint",

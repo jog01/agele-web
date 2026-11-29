@@ -2,6 +2,40 @@
 
 Agele's social layer is backed entirely by the backend social API (`agele/openapi.json`). Demo mode and live mode share the exact same client, TanStack Query cache keys, and components — only the backend data source (`source: "demo" | "indexed"` or `X-Data-Source`) changes.
 
+## Verified traders
+
+The small check seal next to a trader's name is driven by the boolean introduced in [agele#38](https://github.com/jog01/agele/pull/38). Only `verified: true` shows the seal; it is not inferred from rank, wallet, display name, or data source. The seal is labelled **Verified trader** for assistive technology and on hover.
+
+[OpenAPI contract](https://github.com/jog01/agele/blob/0afe66dad7e72935a956658aee55e2755c2ffdbc/openapi.json):
+
+| Surface | Request | Verification field |
+| --- | --- | --- |
+| Feed | `GET /v1/feed` | `items[].verified` on trader-authored items; `items[].members[].verified` on grouped activity |
+| Profile | `GET /v1/traders/{wallet}` | `verified` |
+| Holders | `GET /v1/tokens/{mint}/holders` | `holders[].trader.verified` when the trader identity is present |
+| Search | `GET /v1/search` | `traders[].verified` |
+| Trader leaderboard and top traders | `GET /v1/leaderboard` | `entries[].verified` |
+| Positions leaderboard | `GET /v1/leaderboard/positions` | `entries[].trader.verified` |
+| Token trader rankings | `GET /v1/tokens/{mint}/traders` | `traders[].verified` |
+
+```mermaid
+flowchart LR
+  API[Agele API trader identity] --> Flag{verified is true?}
+  Flag -->|Yes| Seal[Show labelled check seal next to the trader name]
+  Flag -->|No or no trader identity| Name[Show the existing row without a seal]
+```
+
+The screenshots below use the backend's seeded demo identities.
+
+| Surface | Desktop | Mobile |
+| --- | --- | --- |
+| Feed | [Desktop](screenshots/verified-trader/desktop-feed.png) | [Mobile](screenshots/verified-trader/mobile-feed.png) |
+| Profile | [Desktop](screenshots/verified-trader/desktop-profile.png) | [Mobile](screenshots/verified-trader/mobile-profile.png) |
+| Holders | [Desktop](screenshots/verified-trader/desktop-holders.png) | [Mobile](screenshots/verified-trader/mobile-holders.png) |
+| Search | [Desktop](screenshots/verified-trader/desktop-search.png) | [Mobile](screenshots/verified-trader/mobile-search.png) |
+| Trader leaderboard | [Desktop](screenshots/verified-trader/desktop-leaderboard-traders.png) | [Mobile](screenshots/verified-trader/mobile-leaderboard-traders.png) |
+| Positions leaderboard | [Desktop](screenshots/verified-trader/desktop-leaderboard-positions.png) | [Mobile](screenshots/verified-trader/mobile-leaderboard-positions.png) |
+
 ## Read & Mutation Flow
 
 ```mermaid
@@ -74,14 +108,14 @@ The response is `{ items, nextCursor }`. Follow a non-null `nextCursor`
 even when `items` is shorter than `limit` or empty. Rows share `id`, `kind`,
 `eventType`, `mint`, `symbol`, `imageUrl`, `createdAt` (epoch seconds),
 `source`, and nullable `marketCapUsd`. Trader rows also carry `wallet`,
-`handle`, and nullable `avatarUrl`.
+`handle`, `verified`, and nullable `avatarUrl`.
 
 | Item kind | Additional fields used by the feed |
 | --- | --- |
 | `trade` | `side` and `amountUsd`; `positionId` (fall back to `id` for the fill) and `discussionKey` for replay. `eventType` includes `increased`. |
 | `thesis` | `body`, `position`, `pinned`, `thesisId`, `positionId`, `likes`, `likedByMe`, `replyCount`. |
 | `milestone` | `realizedPnlUsd` and nullable `positionId` for replay. |
-| `multi-user` | `side`, `amountUsd`, `traderCount`, and at most five `members` with `wallet`, `handle`, `avatarUrl`. |
+| `multi-user` | `side`, `amountUsd`, `traderCount`, and at most five `members` with `wallet`, `handle`, `avatarUrl`, and `verified`. |
 | `new-trader` | Nullable `bio` in addition to the trader identity. |
 | `price-spike` | `priceChangePct`, `windowSeconds`, and `volumeUsd`. No trader or conversation. |
 | `new-listing` | `venue`. No trader or conversation. |

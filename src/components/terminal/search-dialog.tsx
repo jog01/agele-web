@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { AssetAvatar } from "@/components/common/asset-avatar";
 import { ChangeText } from "@/components/common/change-text";
 import { TraderAvatar } from "@/components/social/trader-avatar";
+import { VerifiedBadge } from "@/components/social/verified-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -85,7 +86,7 @@ function TokenSummary({ token }: { token: Token }) {
 }
 
 function TraderSummary({ trader }: { trader: SearchTrader }) {
-  const { avatarUrl, displayName, handle, wallet, source } = trader;
+  const { avatarUrl, displayName, handle, verified, wallet, source } = trader;
   return (
     <>
       <span aria-hidden>
@@ -99,7 +100,9 @@ function TraderSummary({ trader }: { trader: SearchTrader }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
-          <span className="truncate font-medium">{displayName || handle}</span>
+          <span className="flex min-w-0 items-center gap-1 font-medium">
+            <span className="truncate">{displayName || handle}</span> <VerifiedBadge verified={verified} />
+          </span>
           {source === "demo" && <span className="shrink-0 text-muted-foreground text-xs">Demo</span>}
         </span>
         <span className="block truncate text-muted-foreground text-xs">

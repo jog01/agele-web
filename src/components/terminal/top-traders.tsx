@@ -40,6 +40,7 @@ export function TopTraders() {
             <TraderLink
               wallet={e.wallet}
               handle={e.handle}
+              verified={e.verified}
               window="24h"
               className="min-w-0 flex-1 truncate"
             />

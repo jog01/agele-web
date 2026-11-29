@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-context";
 import { CopyAddress } from "@/components/common/copy-address";
 import { TraderAvatar } from "@/components/social/trader-avatar";
+import { VerifiedBadge } from "@/components/social/verified-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -234,8 +235,9 @@ export function TraderProfileView({
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="min-w-0 wrap-anywhere font-semibold text-xl tracking-tight">
-                      {data.displayName || data.handle}
+                    <h1 className="flex min-w-0 items-center gap-1.5 font-semibold text-xl tracking-tight">
+                      <span className="wrap-anywhere">{data.displayName || data.handle}</span>{" "}
+                      <VerifiedBadge verified={data.verified} />
                     </h1>
                     {data.displayName && data.displayName !== data.handle && (
                       <span className="text-muted-foreground text-sm">@{data.handle}</span>

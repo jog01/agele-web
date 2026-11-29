@@ -30,6 +30,7 @@ const signedIn: AuthState = {
 const thesisComment: Comment = {
   id: "post-1",
   kind: "thesis",
+  verified: false,
   viewCount: 0,
   mint,
   symbol: "SOL",

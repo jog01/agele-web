@@ -3840,6 +3840,8 @@ export interface components {
             updatedAt: number;
         };
         HolderTrader: {
+            /** @description Whether the trader has an Agele verification badge */
+            verified: boolean;
             wallet: string | null;
             handle: string | null;
             displayName: string | null;
@@ -3887,6 +3889,8 @@ export interface components {
             holders: number;
         };
         TraderSearchResult: {
+            /** @description Whether the trader has an Agele verification badge */
+            verified: boolean;
             wallet: string;
             handle: string;
             displayName: string | null;
@@ -3927,6 +3931,8 @@ export interface components {
             /** @description Primary wallet, or null if the user has none */
             wallet: string | null;
             handle: string;
+            /** @description Whether the trader has an Agele verification badge */
+            verified: boolean;
             buys: number;
             sells: number;
             volumeUsd: number;
@@ -3935,6 +3941,8 @@ export interface components {
             pnlUsd: number;
         };
         TraderProfile: {
+            /** @description Whether the trader has an Agele verification badge */
+            verified: boolean;
             wallet: string;
             handle: string;
             displayName: string | null;
@@ -3989,6 +3997,8 @@ export interface components {
             rank: number | null;
         };
         Comment: {
+            /** @description Whether the trader has an Agele verification badge */
+            verified: boolean;
             handle: string;
             avatarUrl: string | null;
             /** @enum {string} */
@@ -4261,6 +4271,8 @@ export interface components {
             rank: number;
             wallet: string;
             handle: string;
+            /** @description Whether the trader has an Agele verification badge */
+            verified: boolean;
             pnlUsd: number;
             pnlPct: number;
             volumeUsd: number;
@@ -4285,6 +4297,8 @@ export interface components {
              */
             positionId: string;
             trader: {
+                /** @description Whether the trader has an Agele verification badge */
+                verified: boolean;
                 wallet: string;
                 handle: string;
                 displayName: string | null;
@@ -4318,6 +4332,8 @@ export interface components {
             isFollowing?: boolean;
         };
         FeedItem: {
+            /** @description Whether the trader has an Agele verification badge */
+            verified: boolean;
             handle: string;
             avatarUrl: string | null;
             /** @enum {string} */
@@ -4350,6 +4366,8 @@ export interface components {
             likeCount: number;
             viewerLiked: boolean;
         } | {
+            /** @description Whether the trader has an Agele verification badge */
+            verified: boolean;
             handle: string;
             avatarUrl: string | null;
             /** @enum {string} */
@@ -4370,6 +4388,7 @@ export interface components {
             discussionKey: string;
             /** @enum {string} */
             kind: "trade";
+            name: string;
             wallet: string;
             /** @enum {string} */
             side: "buy" | "sell";
@@ -4386,6 +4405,8 @@ export interface components {
             priceSinceFirstBuyPct: number | null;
             marketCapUsd: number | null;
         } | {
+            /** @description Whether the trader has an Agele verification badge */
+            verified: boolean;
             handle: string;
             avatarUrl: string | null;
             /** @enum {string} */
@@ -4418,9 +4439,13 @@ export interface components {
                 wallet: string;
                 handle: string;
                 avatarUrl: string | null;
+                /** @description Whether the trader has an Agele verification badge */
+                verified: boolean;
             }[];
             marketCapUsd: number | null;
         } | {
+            /** @description Whether the trader has an Agele verification badge */
+            verified: boolean;
             handle: string;
             avatarUrl: string | null;
             /** @enum {string} */
@@ -4450,6 +4475,8 @@ export interface components {
             positionId: string | null;
             marketCapUsd: number | null;
         } | {
+            /** @description Whether the trader has an Agele verification badge */
+            verified: boolean;
             handle: string;
             avatarUrl: string | null;
             /** @enum {string} */
@@ -4479,6 +4506,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             mint: string;
+            name: string;
             symbol: string;
             imageUrl: string | null;
             /** @description Unix seconds */
@@ -4499,6 +4527,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             mint: string;
+            name: string;
             symbol: string;
             imageUrl: string | null;
             /** @description Unix seconds */

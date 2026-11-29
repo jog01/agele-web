@@ -96,6 +96,7 @@ afterEach(() => {
 });
 
 const DANI: SearchTrader = {
+  verified: true,
   wallet: "8WXzZbMabmHH7jddkSPkSkrUbTfkfiWiS9onqwmyUvFM",
   handle: "solails",
   displayName: "Dani",
@@ -128,6 +129,7 @@ describe("SearchDialog mixed search", () => {
       name: /Dani.*@solails.*8WXz/,
     });
     expect(within(trader).getByText("Demo")).toBeTruthy();
+    expect(within(trader).getByRole("img", { name: "Verified trader" })).toBeTruthy();
     expect(vi.mocked(search)).toHaveBeenCalledExactlyOnceWith("SOL", expect.any(AbortSignal));
     fireEvent.keyDown(input, { key: "ArrowDown" });
     expect(input.getAttribute("aria-activedescendant")).toBe(trader.id);
