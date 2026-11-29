@@ -114,6 +114,9 @@
   padding: 16px;
 }
 @media (pointer: coarse) {
+  .terminal-summary-identity {
+    grid-template-areas: "mark name price" "mark address address";
+  }
   .terminal-summary-address button {
     width: 44px;
     height: 44px;
