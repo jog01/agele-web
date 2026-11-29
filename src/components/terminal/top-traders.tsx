@@ -35,7 +35,7 @@ export function TopTraders() {
       <ul className="divide-y divide-border/50">
         {data?.entries.slice(0, 4).map((e) => (
           <li key={e.wallet} className="flex min-h-9 items-center gap-2">
-            <TraderAvatar handle={e.handle} isDemo={e.source === "demo"} size="sm" />
+            <TraderAvatar handle={e.handle} avatarUrl={e.avatarUrl} isDemo={e.source === "demo"} size="sm" />
             <TraderLink
               wallet={e.wallet}
               handle={e.handle}

@@ -29,6 +29,7 @@ const board: LeaderboardPage & { dataSource: "demo" | "indexed" } = {
       rank: 1,
       wallet: "test-wallet",
       handle: "Orca",
+      avatarUrl: "https://example.com/orca.webp",
       verified: false,
       pnlUsd: 250,
       pnlPct: 5,
@@ -77,6 +78,9 @@ it("renders loaded values and period-aware profile links without enabling signed
   const { getByRole, getByText, container } = renderBoard();
   expect(getByText("Demo fixtures")).toBeDefined();
   expect(getByText("+$250.00")).toBeDefined();
+  expect(getByRole("row", { name: /Orca/ }).querySelector("img")?.getAttribute("src")).toBe(
+    "https://example.com/orca.webp",
+  );
   expect(getByRole("link", { name: "Orca" }).getAttribute("href")).toBe("/traders/test-wallet?window=7d");
   expect(getByRole("button", { name: "Follow Orca" }).hasAttribute("disabled")).toBe(true);
   expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();

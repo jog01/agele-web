@@ -691,7 +691,12 @@ export function FeedView() {
               <ul className="divide-y divide-border/50">
                 {(board?.entries ?? []).slice(0, 6).map((t) => (
                   <li key={t.wallet} className="flex items-center gap-2.5 py-2.5 first:pt-0 last:pb-0">
-                    <TraderAvatar handle={t.handle} isDemo={t.source === "demo"} size="sm" />
+                    <TraderAvatar
+                      handle={t.handle}
+                      avatarUrl={t.avatarUrl}
+                      isDemo={t.source === "demo"}
+                      size="sm"
+                    />
                     <div className="min-w-0 flex-1">
                       <TraderLink
                         wallet={t.wallet}
