@@ -125,21 +125,25 @@ export function HoldersPanel({ mint }: { mint: string }) {
         <>
           <div className="flex flex-wrap gap-x-5 gap-y-1 px-3 text-muted-foreground">
             {(query.data.scope !== "traders" || query.data.totalHolders > 0) && (
-              <>
-                <p>
-                  Market holders{" "}
-                  <span className="tabular font-medium text-foreground">
-                    {formatCompact(query.data.totalHolders)}
-                  </span>
-                </p>
-                <p>
-                  Top 10 holders{" "}
-                  <span className="tabular font-medium text-foreground">
-                    {formatPct(query.data.top10Pct, { signed: false })}
-                  </span>
-                </p>
-              </>
+              <p>
+                Market holders{" "}
+                <span className="tabular font-medium text-foreground">
+                  {formatCompact(query.data.totalHolders)}
+                </span>
+              </p>
             )}
+            <p>
+              Tracked holders{" "}
+              <span className="tabular font-medium text-foreground">
+                {formatCompact(query.data.trackedHolders)}
+              </span>
+            </p>
+            <p>
+              Top 10 holders{" "}
+              <span className="tabular font-medium text-foreground">
+                {formatSupplyShare(query.data.top10Pct)}
+              </span>
+            </p>
             <p className="w-full">
               Updated{" "}
               <time dateTime={new Date(query.data.updatedAt * 1000).toISOString()}>
@@ -155,6 +159,7 @@ export function HoldersPanel({ mint }: { mint: string }) {
                   key={holder.wallet}
                   mint={mint}
                   holder={holder}
+                  scope={query.data.scope}
                   now={now}
                   onOpenThesis={(thesisId) => setThread({ mint, thesisId })}
                 />
@@ -178,18 +183,25 @@ export function HoldersPanel({ mint }: { mint: string }) {
   );
 }
 
+function formatSupplyShare(pct: number) {
+  return pct > 0 && pct < 0.01 ? "<0.01%" : formatPct(pct, { signed: false });
+}
+
 function HolderRow({
   holder,
   mint,
+  scope,
   now,
   onOpenThesis,
 }: {
   holder: TokenHolder;
   mint: string;
+  scope: components["schemas"]["TokenHolders"]["scope"];
   now: number | null;
   onOpenThesis: (thesisId: string) => void;
 }) {
   const { trader, position, latestThesis } = holder;
+  const showPositionValue = scope === "traders" && position != null;
   const traderName =
     trader?.displayName ||
     (trader?.handle ? `@${trader.handle}` : shortAddress(trader?.wallet ?? holder.wallet));
@@ -253,13 +265,22 @@ function HolderRow({
         </div>
         <div className="ml-auto text-right">
           <p>
-            <span className="text-muted-foreground">Position value </span>
-            <span className="tabular font-semibold">{formatUsd(holder.valueUsd)}</span>
+            <span className="text-muted-foreground">
+              {showPositionValue ? "Position value " : "Wallet value "}
+            </span>
+            <span className="tabular font-semibold">
+              {formatUsd(showPositionValue ? position.valueUsd : holder.valueUsd)}
+            </span>
           </p>
           <p className="text-muted-foreground">
             <span className="tabular">{formatAmount(holder.amount)}</span> tokens ·{" "}
-            <span className="tabular">{formatPct(holder.pctSupply, { signed: false })}</span> of supply
+            <span className="tabular">{formatSupplyShare(holder.pctSupply)}</span> of supply
           </p>
+          {scope === "all" && position && position.valueUsd !== holder.valueUsd && (
+            <p className="text-muted-foreground">
+              Position value <span className="tabular">{formatUsd(position.valueUsd)}</span>
+            </p>
+          )}
         </div>
       </div>
       {position && (

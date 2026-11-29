@@ -3907,7 +3907,11 @@ export interface components {
             mint: string;
             /** @enum {string} */
             scope: "all" | "traders";
+            /** @description Market holder count, from the same stats as token detail */
             totalHolders: number;
+            /** @description Agele users with a positive indexed position in this token */
+            trackedHolders: number;
+            /** @description Percentage of total supply held by the largest ten owners available in this scope, before filters and limit */
             top10Pct: number;
             holders: {
                 /** @description Rank within the unfiltered list for this scope */
@@ -3944,8 +3948,15 @@ export interface components {
             positionId: string;
             /** @description Unix seconds */
             firstBoughtAt: number;
+            /** @description Sum of buys for this open position, before any sales */
             investedUsd: number;
             avgEntryMarketCapUsd: number | null;
+            /** @description Current value of the Agele position; in all scope the outer valueUsd represents the market wallet */
+            valueUsd: number;
+            /** @description Cost basis of the remaining position */
+            remainingCostBasisUsd: number;
+            /** @description Sale proceeds attributed to this position */
+            realizedProceedsUsd: number;
             realizedPnlUsd: number;
             unrealizedPnlUsd: number;
             pnlUsd: number;

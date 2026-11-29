@@ -6,7 +6,7 @@ The Holders tab opens on **All holders** (the largest owner wallets). **Agele tr
 
 ## API contract
 
-[`GET /v1/tokens/{mint}/holders`](https://github.com/jog01/agele/blob/eabbb83b3fadaecfa2aa543c2debc58c175cb713/openapi.json) comes from [agele#32](https://github.com/jog01/agele/pull/32). The path parameter is a 32–44 character Solana mint.
+[`GET /v1/tokens/{mint}/holders`](https://github.com/jog01/agele/blob/0a4c439eb4357243539ebdc693336d96312344d1/openapi.json) uses the contract updated by [agele#43](https://github.com/jog01/agele/pull/43). The path parameter is a 32–44 character Solana mint.
 
 | Query parameter | Meaning |
 | --- | --- |
@@ -16,11 +16,11 @@ The Holders tab opens on **All holders** (the largest owner wallets). **Agele tr
 | `minValueUsd` | Inclusive minimum current holding value (number ≥ 0; defaults to 0). |
 | `limit` | Integer 1–50, defaults to 20. The UI uses 20; the API applies this limit after filtering candidates. |
 
-A successful response includes `mint`, `scope`, market-snapshot `totalHolders` and `top10Pct`, `updatedAt` (Unix seconds), and `holders`. Each holder includes:
+A successful response includes `mint`, `scope`, market-wide `totalHolders` (from token-detail stats), `trackedHolders` (Agele users with a positive indexed position), `top10Pct` (top-ten supply share in the selected scope, before filters and limit), `updatedAt` (Unix seconds), and `holders`. Positive supply shares below 0.01% display as `<0.01%`; zero still displays as `0.00%`. Each holder includes:
 
 - `rank` (before filtering within the scope), `wallet`, `amount`, `pctSupply`, `valueUsd`, optional `isPool` and `label`, and `isFollowed` (false for anonymous viewers).
 - Nullable `trader`: `wallet`, `handle`, `displayName`, `avatarUrl`, `avgHoldSeconds`, and `source` (`demo` or `indexed`). Identity fields can be null; a holder without a name can still be shown by wallet.
-- Nullable `position`: `positionId`, `firstBoughtAt`, `investedUsd`, `avgEntryMarketCapUsd`, `realizedPnlUsd`, `unrealizedPnlUsd`, `pnlUsd`, and `pnlPct`.
+- Nullable `position`: `positionId`, `firstBoughtAt`, `investedUsd`, `avgEntryMarketCapUsd`, `valueUsd`, `remainingCostBasisUsd`, `realizedProceedsUsd`, `realizedPnlUsd`, `unrealizedPnlUsd`, `pnlUsd`, and `pnlPct`. **All holders** shows the outer wallet value used by Min size, plus the nested position value when it differs. **Agele traders** shows nested `position.valueUsd` when a position exists; the API also uses it for Min size in that case. `investedUsd` is total buys before sales, not the remaining cost basis.
 - Nullable `latestThesis`: `thesisId`, `postId`, `positionId`, `body`, `createdAt`, `likeCount`, `replyCount`, and `viewCount`. Replay requests the thesis only if its `positionId` matches the open position.
 
 Bearer authentication is optional unless `followingOnly=true`; a missing required viewer or invalid bearer token returns `401`. Empty results return `200` with an empty `holders` array. Other documented errors are `404` for an unknown mint, `502` for an unavailable market-data provider, and `503` when authentication is not configured.
