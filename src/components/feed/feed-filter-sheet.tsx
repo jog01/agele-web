@@ -11,13 +11,14 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import type { FeedScope } from "@/lib/api/client";
 import {
   activeFeedFilterCount,
   DEFAULT_FEED_FILTERS,
-  FEED_ACTIVITIES,
   FEED_USD_FIELDS,
   type FeedFilters,
   type FeedUsdField,
+  feedActivities,
 } from "@/lib/feed-filters";
 
 type Draft = Partial<Record<FeedUsdField, string>> & Pick<FeedFilters, "activities">;
@@ -31,9 +32,11 @@ function filterDraft(filters: FeedFilters): Draft {
 }
 
 export function FeedFilterSheet({
+  scope,
   filters,
   onApply,
 }: {
+  scope: FeedScope;
   filters: FeedFilters;
   onApply: (filters: FeedFilters) => void;
 }) {
@@ -41,7 +44,7 @@ export function FeedFilterSheet({
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(() => filterDraft(filters));
   const [error, setError] = useState("");
-  const count = activeFeedFilterCount(filters);
+  const count = activeFeedFilterCount(scope, filters);
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -150,7 +153,7 @@ export function FeedFilterSheet({
             <fieldset>
               <legend className="mb-2 font-medium text-sm">Activity</legend>
               <div className="grid grid-cols-2 gap-x-2">
-                {FEED_ACTIVITIES.map(([type, label]) => (
+                {feedActivities(scope).map(([type, label]) => (
                   <label
                     key={type}
                     className="flex min-h-10 items-center gap-2 rounded-md text-sm pointer-coarse:min-h-11"
@@ -189,7 +192,7 @@ export function FeedFilterSheet({
                 variant="outline"
                 className="h-11 flex-1"
                 onClick={() => {
-                  setDraft(filterDraft(DEFAULT_FEED_FILTERS));
+                  setDraft(filterDraft(DEFAULT_FEED_FILTERS[scope]));
                   setError("");
                 }}
               >

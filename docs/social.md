@@ -39,14 +39,63 @@ flowchart LR
   Draft -->|Close without applying| Stored
   Save --> Query["Query key: feed, viewer, scope, filter parameters"]
   Query --> Api["GET /v1/feed with types, USD bounds and cursor"]
-  Api --> Rows["Render API rows and retain the next cursor"]
-  Rows -->|Load more| Query
+  Api --> Rows["Render rows by kind: trader activity or token events"]
+  Rows --> Cursor{"nextCursor is non-null?"}
+  Cursor -->|Yes, even for short or empty pages| More["Offer Load more"]
+  More -->|Pass the cursor unchanged| Query
+  Cursor -->|No| End["End of feed"]
 ```
 
-All activity sends all supported types explicitly, including closed trades, milestones,
-multi-user trades, and new traders. Trades and Theses are shortcuts for the same
-activity checklist. The API applies the selection and USD bounds before returning
-each page; the browser stores only filter preferences, never demo feed data.
+All activity explicitly requests buys, increases, sells, closed trades, theses,
+milestones, multi-user trades, and new traders. Global also offers and requests
+price spikes and new listings.
+Trades and Theses are shortcuts for the same activity checklist. The API applies
+the selection and USD bounds; price spikes and new listings are token events
+with no trader or thread and are eligible only in Global without trader-specific
+filters. Group members, milestone replay links, and new-trader bios come from
+the API. The browser stores only filter preferences, never demo feed data.
+
+Trade replay links retain their discussion key even when the feed already knows
+the thesis ID. If the selected feed filters omit the thesis, the replay looks it
+up by exact position and displays it independently of the trade replies.
+
+### Feed API contract
+
+The feed uses [`GET /v1/feed`](https://github.com/jog01/agele/blob/main/openapi.json).
+Its query includes `scope` (`global` or `following`, which requires sign-in),
+`limit` (25), optional opaque `cursor`, and optional USD bounds
+(`minSizeUsd`, `minPortfolioUsd`, `minMarketCapUsd`, `maxMarketCapUsd`).
+The `types` value is a comma-separated subset of `bought`, `sold`, `closed`,
+`thesis`, `milestone`, `multi-user`, `new-trader`, `increased`, `price-spike`,
+and `new-listing`. The replay's thesis lookup also sends the exact `wallet`
+and `mint` with `types=thesis`.
+
+The response is `{ items, nextCursor }`. Follow a non-null `nextCursor`
+even when `items` is shorter than `limit` or empty. Rows share `id`, `kind`,
+`eventType`, `mint`, `symbol`, `imageUrl`, `createdAt` (epoch seconds),
+`source`, and nullable `marketCapUsd`. Trader rows also carry `wallet`,
+`handle`, and nullable `avatarUrl`.
+
+| Item kind | Additional fields used by the feed |
+| --- | --- |
+| `trade` | `side` and `amountUsd`; `positionId` (fall back to `id` for the fill) and `discussionKey` for replay. `eventType` includes `increased`. |
+| `thesis` | `body`, `position`, `pinned`, `thesisId`, `positionId`, `likes`, `likedByMe`, `replyCount`. |
+| `milestone` | `realizedPnlUsd` and nullable `positionId` for replay. |
+| `multi-user` | `side`, `amountUsd`, `traderCount`, and at most five `members` with `wallet`, `handle`, `avatarUrl`. |
+| `new-trader` | Nullable `bio` in addition to the trader identity. |
+| `price-spike` | `priceChangePct`, `windowSeconds`, and `volumeUsd`. No trader or conversation. |
+| `new-listing` | `venue`. No trader or conversation. |
+
+Replay loads trade replies from `GET /v1/feed/{key}/comments` and the
+thesis from `GET /v1/tokens/{mint}/theses/{thesisId}`; neither replaces the
+other.
+
+### Demo screenshots
+
+| View | Desktop | Mobile |
+| --- | --- | --- |
+| Filter sheet | [1440 px](./images/feed/desktop-filters.png) | [390 px](./images/feed/mobile-filters.png) |
+| Price spikes and listings | [1440 px](./images/feed/desktop-system-rows.png) | [390 px](./images/feed/mobile-system-rows.png) |
 
 ## Thesis Threads, Versioning & Pinning
 

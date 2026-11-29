@@ -152,13 +152,13 @@ describe("feed paging and union handling", () => {
         scope: "global",
         cursor: undefined,
         limit: 25,
-        types: "bought,sold,closed,thesis,milestone,multi-user,new-trader",
+        types: "bought,sold,closed,thesis,milestone,multi-user,new-trader,increased,price-spike,new-listing",
       },
       {
         scope: "global",
         cursor,
         limit: 25,
-        types: "bought,sold,closed,thesis,milestone,multi-user,new-trader",
+        types: "bought,sold,closed,thesis,milestone,multi-user,new-trader,increased,price-spike,new-listing",
       },
     ]);
     expect(get.mock.calls[0][1].headers).toBeUndefined();
@@ -192,6 +192,18 @@ describe("feed paging and union handling", () => {
     const { result, unmount } = renderHook(() => useFeed("following"), { wrapper });
     expect(result.current.fetchStatus).toBe("idle");
     expect(get).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  it("omits Global-only event types from explicit Following filters", async () => {
+    get.mockResolvedValue(ok({ items: [], nextCursor: null }));
+    const { wrapper } = setup(signedIn);
+    const { result, unmount } = renderHook(
+      () => useFeed("following", { activities: ["bought", "price-spike", "new-listing"] }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(get.mock.calls[0][1].params.query).toMatchObject({ scope: "following", types: "bought" });
     unmount();
   });
 

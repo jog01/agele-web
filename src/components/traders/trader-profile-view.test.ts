@@ -429,7 +429,7 @@ it("shows the meta row, portfolio change, and filters the wallet feed by type an
           query: expect.objectContaining({
             wallet,
             scope: "global",
-            types: "bought,sold,closed",
+            types: "bought,sold,closed,increased",
             minSizeUsd: 1000,
           }),
         },

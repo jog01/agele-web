@@ -1,6 +1,6 @@
 import type { FeedItem, FeedScope } from "@/lib/api/client";
 
-export const FEED_ACTIVITIES = [
+const FEED_ACTIVITIES = [
   ["bought", "Buys"],
   ["sold", "Sells"],
   ["closed", "Closed positions"],
@@ -8,6 +8,9 @@ export const FEED_ACTIVITIES = [
   ["milestone", "Milestones"],
   ["multi-user", "Multi-user trades"],
   ["new-trader", "New traders"],
+  ["increased", "Position increases"],
+  ["price-spike", "Price spikes"],
+  ["new-listing", "New listings"],
 ] as const satisfies readonly (readonly [FeedItem["eventType"], string])[];
 
 type FeedActivity = (typeof FEED_ACTIVITIES)[number][0];
@@ -22,26 +25,49 @@ export const FEED_USD_FIELDS = [
 export type FeedUsdField = (typeof FEED_USD_FIELDS)[number];
 export type FeedFilters = Partial<Record<FeedUsdField, number>> & { activities: readonly FeedActivity[] };
 
-export const FEED_PRESETS = [
-  { label: "All", activities: FEED_ACTIVITIES.map(([value]) => value) },
-  { label: "Trades", activities: ["bought", "sold", "closed", "multi-user"] },
-  { label: "Theses", activities: ["thesis"] },
-] as const;
+const TRADE_ACTIVITIES = ["bought", "sold", "closed", "multi-user", "increased"] as const;
 
-export const DEFAULT_FEED_FILTERS: FeedFilters = { activities: FEED_PRESETS[0].activities };
+export function feedActivities(scope: FeedScope) {
+  return FEED_ACTIVITIES.filter(
+    ([type]) => scope === "global" || (type !== "price-spike" && type !== "new-listing"),
+  );
+}
 
-export function feedFilterParams({ activities, ...amounts }: FeedFilters) {
+export function feedPresets(scope: FeedScope) {
+  return [
+    { label: "All", activities: DEFAULT_FEED_FILTERS[scope].activities },
+    { label: "Trades", activities: TRADE_ACTIVITIES },
+    { label: "Theses", activities: ["thesis"] },
+  ] as const;
+}
+
+export const DEFAULT_FEED_FILTERS: Record<FeedScope, FeedFilters> = {
+  global: { activities: feedActivities("global").map(([value]) => value) },
+  following: { activities: feedActivities("following").map(([value]) => value) },
+};
+
+const LEGACY_ALL_ACTIVITIES: readonly FeedActivity[] = [
+  "bought",
+  "sold",
+  "closed",
+  "thesis",
+  "milestone",
+  "multi-user",
+  "new-trader",
+];
+
+export function feedFilterParams(scope: FeedScope, { activities, ...amounts }: FeedFilters) {
+  const available = DEFAULT_FEED_FILTERS[scope].activities;
+  const selected = available.filter((value) => activities.includes(value));
   return {
     ...amounts,
-    types: FEED_ACTIVITIES.map(([value]) => value)
-      .filter((value) => activities.includes(value))
-      .join(","),
+    types: (selected.length ? selected : available).join(","),
   };
 }
 
-export function activeFeedFilterCount(filters: FeedFilters) {
+export function activeFeedFilterCount(scope: FeedScope, filters: FeedFilters) {
   return (
-    Number(filters.activities.length !== FEED_ACTIVITIES.length) +
+    Number(filters.activities.length !== DEFAULT_FEED_FILTERS[scope].activities.length) +
     Number(filters.minSizeUsd !== undefined) +
     Number(filters.minPortfolioUsd !== undefined) +
     Number(filters.minMarketCapUsd !== undefined || filters.maxMarketCapUsd !== undefined)
@@ -53,15 +79,24 @@ function storageKey(scope: FeedScope) {
 }
 
 export function readFeedFilters(scope: FeedScope): FeedFilters {
+  const defaults = DEFAULT_FEED_FILTERS[scope];
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(storageKey(scope)) ?? "null");
-    if (!saved || typeof saved !== "object" || !("activities" in saved)) return DEFAULT_FEED_FILTERS;
+    if (!saved || typeof saved !== "object" || !("activities" in saved)) return defaults;
     const selected: unknown = saved.activities;
     const activities = Array.isArray(selected)
-      ? FEED_ACTIVITIES.map(([value]) => value).filter((value) => selected.includes(value))
+      ? defaults.activities.filter((value) => selected.includes(value))
       : [];
+    const isLegacy = !("version" in saved);
+    const wasAll =
+      isLegacy &&
+      activities.length === LEGACY_ALL_ACTIVITIES.length &&
+      LEGACY_ALL_ACTIVITIES.every((activity) => activities.includes(activity));
+    if (isLegacy && activities.includes("bought") && !activities.includes("increased")) {
+      activities.push("increased");
+    }
     const filters: FeedFilters = {
-      activities: activities.length ? activities : DEFAULT_FEED_FILTERS.activities,
+      activities: activities.length && !wasAll ? activities : defaults.activities,
     };
     for (const field of FEED_USD_FIELDS) {
       const value = (saved as Record<string, unknown>)[field];
@@ -77,13 +112,13 @@ export function readFeedFilters(scope: FeedScope): FeedFilters {
     }
     return filters;
   } catch {
-    return DEFAULT_FEED_FILTERS;
+    return defaults;
   }
 }
 
 export function saveFeedFilters(scope: FeedScope, filters: FeedFilters) {
   try {
-    localStorage.setItem(storageKey(scope), JSON.stringify(filters));
+    localStorage.setItem(storageKey(scope), JSON.stringify({ ...filters, version: 2 }));
   } catch {
     // Filters still apply for the current visit when storage is unavailable.
   }

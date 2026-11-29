@@ -196,7 +196,7 @@ export function MarketExplorer({
           </div>
         </div>
       )}
-      <div className="min-h-0 overflow-auto overscroll-contain">
+      <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
         <ul aria-label="Supported markets">
           {isPending &&
             Array.from({ length: mint ? 1 : 8 }, (_, i) => (
@@ -229,42 +229,42 @@ export function MarketExplorer({
           )}
           {rows.map((t) => row(t))}
         </ul>
-        {!collapsed && (
-          <details aria-label="Watchlist" className="group mt-2 border-t border-border/60">
-            <summary className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-3 font-medium text-xs transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-foreground">
-              <Star className="size-3 text-warning" aria-hidden /> Watchlist{" "}
-              <span className="tabular ml-auto text-muted-foreground">
-                {watched.filter(({ token }) => token).length}
-              </span>
-              <ChevronDown
-                className="size-4 text-muted-foreground transition-transform group-open:rotate-180"
-                aria-hidden
-              />
-            </summary>
-            {!mounted ? (
-              <Skeleton className="mx-3 mb-3 h-16" />
-            ) : watched.length ? (
-              <ul>
-                {watched.map(({ mint, token }) =>
-                  token ? (
-                    row(token, true)
-                  ) : (
-                    <li key={mint} className="flex h-11 items-center gap-2 px-3">
-                      <span className="sr-only" role="status">
-                        Loading watched token…
-                      </span>
-                      <Skeleton className="size-6 shrink-0 rounded-full" />
-                      <Skeleton className="h-3 w-16" />
-                    </li>
-                  ),
-                )}
-              </ul>
-            ) : (
-              <p className="px-4 pb-4 text-muted-foreground text-sm">Star a token to keep it close.</p>
-            )}
-          </details>
-        )}
       </div>
+      {!collapsed && (
+        <details aria-label="Watchlist" className="group shrink-0 border-t border-border/60">
+          <summary className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-3 font-medium text-xs transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground">
+            <Star className="size-3 text-warning" aria-hidden /> Watchlist{" "}
+            <span className="tabular ml-auto text-muted-foreground">
+              {watched.filter(({ token }) => token).length}
+            </span>
+            <ChevronDown
+              className="size-4 text-muted-foreground transition-transform group-open:rotate-180"
+              aria-hidden
+            />
+          </summary>
+          {!mounted ? (
+            <Skeleton className="mx-3 mb-3 h-16" />
+          ) : watched.length ? (
+            <ul className="max-h-44 overflow-y-auto overscroll-contain">
+              {watched.map(({ mint, token }) =>
+                token ? (
+                  row(token, true)
+                ) : (
+                  <li key={mint} className="flex h-11 items-center gap-2 px-3">
+                    <span className="sr-only" role="status">
+                      Loading watched token…
+                    </span>
+                    <Skeleton className="size-6 shrink-0 rounded-full" />
+                    <Skeleton className="h-3 w-16" />
+                  </li>
+                ),
+              )}
+            </ul>
+          ) : (
+            <p className="px-4 pb-4 text-muted-foreground text-sm">Star a token to keep it close.</p>
+          )}
+        </details>
+      )}
     </section>
   );
 }
