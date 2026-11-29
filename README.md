@@ -4,7 +4,7 @@ Next.js 16 frontend for Agele, a social trading terminal for Solana spot markets
 
 ## Screenshots
 
-Captured against the local demo backend, which supplies simulated market activity and seeded social data. These are not live trading results. Portfolio and the notification drawer show the signed-out states.
+Captured against the local demo backend, which replays recorded market history for SOL and other seeded tokens alongside simulated launches and fictional trader activity. These are not live trading results. Portfolio and the notification drawer show the signed-out states.
 
 | Landing | Trading terminal |
 | --- | --- |
