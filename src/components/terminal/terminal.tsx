@@ -173,7 +173,7 @@ export function Terminal({ mint }: { mint: string }) {
             id={`${id}-activity`}
             className="terminal-activity flex min-h-[300px] min-w-0 flex-1 flex-col md:min-h-0"
           >
-            <ActivityPanel mint={mint} />
+            <ActivityPanel mint={mint} marketHolderCount={token?.holders} />
           </div>
         </div>
       </div>

@@ -273,7 +273,7 @@ describe("holders", () => {
   it("loads publicly with the capped limit and tags only actual pool holders", async () => {
     get.mockResolvedValue(ok(holders));
     const { wrapper } = setup(demoAuth);
-    const view = render(createElement(HoldersPanel, { mint: "mint" }), { wrapper });
+    const view = render(createElement(HoldersPanel, { mint: "mint", marketHolderCount: 1000 }), { wrapper });
     expect(view.getByRole("status", { name: "Loading holders" })).toBeTruthy();
     await waitFor(() => expect(view.getByText("23.50%")).toBeTruthy());
     expect(view.getAllByText("Pool · Raydium")).toHaveLength(1);
@@ -291,13 +291,26 @@ describe("holders", () => {
     expect(tokenQueries.holders("mint").queryKey).not.toEqual(tokenQueries.holders("other").queryKey);
   });
 
+  it("updates the market count with token detail while the holder snapshot stays cached", async () => {
+    get.mockResolvedValue(ok({ ...holders, totalHolders: 6 }));
+    const { wrapper } = setup(demoAuth);
+    const panel = (marketHolderCount: number) =>
+      createElement(HoldersPanel, { mint: "mint", marketHolderCount });
+    const view = render(panel(6), { wrapper });
+    expect((await view.findByText("Market holders")).textContent).toBe("Market holders 6");
+    view.rerender(panel(8));
+    expect(view.getByText("Market holders").textContent).toBe("Market holders 8");
+    expect(view.getByText("Tracked holders").textContent).toBe("Tracked holders 12");
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
   it("shows a temporary-unavailable state on 502 and retries on demand", async () => {
     get.mockResolvedValueOnce({
       error: { error: { message: "RPC rate limit" } },
       response: new Response(null, { status: 502 }),
     });
     const { wrapper } = setup();
-    const view = render(createElement(HoldersPanel, { mint: "mint" }), { wrapper });
+    const view = render(createElement(HoldersPanel, { mint: "mint", marketHolderCount: 1000 }), { wrapper });
     await waitFor(() => expect(view.getByText("Holder data temporarily unavailable.")).toBeTruthy());
     expect(get).toHaveBeenCalledTimes(1);
     get.mockResolvedValue(ok(holders));
@@ -309,7 +322,7 @@ describe("holders", () => {
   it("handles an empty snapshot", async () => {
     get.mockResolvedValue(ok({ ...holders, holders: [], totalHolders: 0, top10Pct: 0 }));
     const { wrapper } = setup();
-    const view = render(createElement(HoldersPanel, { mint: "mint" }), { wrapper });
+    const view = render(createElement(HoldersPanel, { mint: "mint", marketHolderCount: 0 }), { wrapper });
     await waitFor(() => expect(view.getByText("No holder data for this token yet.")).toBeTruthy());
     expect(view.getByText("0.00%")).toBeTruthy();
   });
@@ -325,7 +338,7 @@ describe("holders", () => {
       }),
     );
     const { wrapper } = setup();
-    const view = render(createElement(HoldersPanel, { mint: "mint" }), { wrapper });
+    const view = render(createElement(HoldersPanel, { mint: "mint", marketHolderCount: 0 }), { wrapper });
     expect((await view.findByText("Top 10 holders")).textContent).toBe("Top 10 holders <0.01%");
     expect(view.getAllByText("<0.01%")).toHaveLength(2);
   });
@@ -336,7 +349,9 @@ describe("holders", () => {
       response: new Response(null, { status: 404 }),
     });
     const { wrapper } = setup();
-    const view = render(createElement(HoldersPanel, { mint: "unknown" }), { wrapper });
+    const view = render(createElement(HoldersPanel, { mint: "unknown", marketHolderCount: undefined }), {
+      wrapper,
+    });
     await waitFor(() => expect(view.getByText("Token not found.")).toBeTruthy());
     expect(view.getByRole("button", { name: "Retry" })).toBeTruthy();
   });
@@ -344,7 +359,7 @@ describe("holders", () => {
   it("sends combined filters to the server without offering Following to signed-out viewers", async () => {
     get.mockResolvedValue(ok({ ...holders, holders: [] }));
     const { wrapper } = setup(demoAuth);
-    const view = render(createElement(HoldersPanel, { mint: "mint" }), { wrapper });
+    const view = render(createElement(HoldersPanel, { mint: "mint", marketHolderCount: 1000 }), { wrapper });
     await view.findByText("No holder data for this token yet.");
     expect(view.queryByRole("button", { name: "Following only" })).toBeNull();
     get.mockResolvedValue(ok({ ...holders, scope: "traders", holders: [] }));
@@ -368,7 +383,7 @@ describe("holders", () => {
   it("requests Following as the signed-in viewer and does not reuse it for a different viewer", async () => {
     get.mockResolvedValue(ok({ ...holders, holders: [] }));
     const { wrapper, setAuth } = setup();
-    const view = render(createElement(HoldersPanel, { mint: "mint" }), { wrapper });
+    const view = render(createElement(HoldersPanel, { mint: "mint", marketHolderCount: 1000 }), { wrapper });
     await view.findByText("No holder data for this token yet.");
     fireEvent.click(view.getByRole("button", { name: "Following only" }));
     await view.findByText("No one you follow is holding");
@@ -378,7 +393,7 @@ describe("holders", () => {
       signal: expect.any(AbortSignal),
     });
     setAuth({ ...signedIn, walletAddress: "viewer-b" });
-    view.rerender(createElement(HoldersPanel, { mint: "mint" }));
+    view.rerender(createElement(HoldersPanel, { mint: "mint", marketHolderCount: 1000 }));
     await view.findByText("No holder data for this token yet.");
     expect(view.getByRole("button", { name: "Following only" }).getAttribute("aria-pressed")).toBe("false");
     expect(get).toHaveBeenCalledTimes(3);
@@ -435,7 +450,7 @@ describe("holders", () => {
         ok({ id: "thesis-a", comments: [], pinned: null, nextCursor: null, viewCount: 0 }),
       );
     const { wrapper } = setup(demoAuth);
-    const view = render(createElement(HoldersPanel, { mint: "mint" }), { wrapper });
+    const view = render(createElement(HoldersPanel, { mint: "mint", marketHolderCount: 1000 }), { wrapper });
     const link = await view.findByRole("link", { name: "Alice, Verified trader" });
     expect(view.getByRole("img", { name: "Verified trader" })).toBeTruthy();
     expect(link.getAttribute("href")).toBe("/traders/trader-wallet");
@@ -490,7 +505,7 @@ describe("holders", () => {
       }),
     );
     const { wrapper } = setup(demoAuth);
-    const view = render(createElement(HoldersPanel, { mint: "mint" }), { wrapper });
+    const view = render(createElement(HoldersPanel, { mint: "mint", marketHolderCount: 1000 }), { wrapper });
     const link = await view.findByRole("link", { name: "trad…llet" });
     expect(link.getAttribute("href")).toBe("/traders/trader-wallet");
     expect(view.queryByText("@null")).toBeNull();

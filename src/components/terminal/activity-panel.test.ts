@@ -38,14 +38,14 @@ afterEach(() => {
 
 it("shows table skeletons while trades are pending", () => {
   state.isPending = true;
-  render(createElement(ActivityPanel, { mint: "mint" }));
+  render(createElement(ActivityPanel, { mint: "mint", marketHolderCount: undefined }));
   expect(screen.getByRole("status", { name: "Loading activity" })).toBeDefined();
   expect(screen.queryByText("No trades match these filters.")).toBeNull();
 });
 
 it("labels fixture transactions as demo without an explorer link", () => {
   state.trades = [trade];
-  render(createElement(ActivityPanel, { mint: "mint" }));
+  render(createElement(ActivityPanel, { mint: "mint", marketHolderCount: undefined }));
   expect(screen.getByText("Demo")).toBeDefined();
   expect(screen.queryByRole("link", { name: /View transaction/ })).toBeNull();
 });
@@ -53,7 +53,7 @@ it("labels fixture transactions as demo without an explorer link", () => {
 it("keeps explorer links for live market transactions", () => {
   state.source = "live";
   state.trades = [trade];
-  render(createElement(ActivityPanel, { mint: "mint" }));
+  render(createElement(ActivityPanel, { mint: "mint", marketHolderCount: undefined }));
   expect(screen.getByRole("link", { name: /View transaction/ }).getAttribute("href")).toBe(
     "https://solscan.io/tx/fixture-signature",
   );
@@ -61,14 +61,14 @@ it("keeps explorer links for live market transactions", () => {
 });
 
 it("keeps the empty trades state without transaction links", () => {
-  render(createElement(ActivityPanel, { mint: "mint" }));
+  render(createElement(ActivityPanel, { mint: "mint", marketHolderCount: undefined }));
   expect(screen.getByText("No trades match these filters.")).toBeDefined();
   expect(screen.queryByRole("link", { name: /View transaction/ })).toBeNull();
 });
 
 it("keeps failed trades unavailable without transaction links", () => {
   state.isError = true;
-  render(createElement(ActivityPanel, { mint: "mint" }));
+  render(createElement(ActivityPanel, { mint: "mint", marketHolderCount: undefined }));
   expect(screen.getByText("Trades unavailable.")).toBeDefined();
   expect(screen.queryByRole("link", { name: /View transaction/ })).toBeNull();
 });
