@@ -428,6 +428,10 @@ function PositionReplay({ target }: { target: PositionTarget }) {
 export function PositionReplayModal() {
   const target = positionTarget(useSearchParams());
   const focusReturn = useDialogFocusReturn();
+  const [snapshot, setSnapshot] = useState(target);
+  // Keep the last public replay visible until Presence finishes its exit.
+  if (target && JSON.stringify(target) !== JSON.stringify(snapshot)) setSnapshot(target);
+  const displayed = target ?? snapshot;
   return (
     <Dialog
       open={!!target}
@@ -436,7 +440,7 @@ export function PositionReplayModal() {
       }}
     >
       <DialogContent {...focusReturn} className="position-replay">
-        {target && <PositionReplay key={JSON.stringify(target)} target={target} />}
+        {displayed && <PositionReplay key={JSON.stringify(displayed)} target={displayed} />}
       </DialogContent>
     </Dialog>
   );

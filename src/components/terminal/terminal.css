@@ -122,10 +122,14 @@
     height: 44px;
   }
   .terminal-chart-toolbar button,
+  .terminal-thesis button,
   .terminal-chart-settings :is(button, label, select),
   :is(.terminal-workspace, .terminal-sheet) .terminal-order-ticket :is(button, input, summary),
   .terminal-market-context summary {
     min-height: 44px;
+  }
+  .terminal-thesis button {
+    min-width: 44px;
   }
   .terminal-chart-settings select {
     font-size: 16px;

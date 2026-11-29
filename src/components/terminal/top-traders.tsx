@@ -22,7 +22,7 @@ export function TopTraders() {
   return (
     <section aria-label="Top traders" className="bg-card p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="font-semibold text-sm">
+        <h2 className="font-semibold text-xs">
           Top traders <span className="font-normal text-muted-foreground">24h</span>
         </h2>
         <Link href="/leaderboard?window=24h" className="text-primary text-xs hover:underline">

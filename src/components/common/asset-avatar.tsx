@@ -8,7 +8,14 @@ function remoteImage(url?: string | null) {
   if (!url) return null;
   try {
     const parsed = new URL(url);
-    return parsed.protocol === "https:" && !parsed.username && !parsed.password ? parsed.href : null;
+    // Bundled local demo assets are HTTP; remote token metadata stays HTTPS-only.
+    const localDemo =
+      parsed.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname) &&
+      /^\/demo\/logos\/[1-9A-HJ-NP-Za-km-z]{32,44}\.webp$/.test(parsed.pathname);
+    return (parsed.protocol === "https:" || localDemo) && !parsed.username && !parsed.password
+      ? parsed.href
+      : null;
   } catch {
     return null;
   }

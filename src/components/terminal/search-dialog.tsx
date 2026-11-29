@@ -311,6 +311,7 @@ export function SearchDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(next) : close())}>
       <DialogContent
+        motion="instant"
         className="flex max-h-dvh flex-col gap-0 overflow-hidden p-0 max-sm:inset-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none sm:max-h-[min(42rem,85dvh)] sm:max-w-2xl [&_[data-slot=dialog-close]]:top-[max(0.25rem,env(safe-area-inset-top))]"
         onCloseAutoFocus={focusReturn.onCloseAutoFocus}
         onEscapeKeyDown={(event) => {
