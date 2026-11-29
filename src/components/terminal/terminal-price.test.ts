@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { pulseQuery } from "@/hooks/use-pulse";
 import type { Token, Trade } from "@/lib/api/client";
-import type { PulseToken } from "@/lib/api/pulse";
+import type { PulseSnapshot, PulseToken } from "@/lib/api/pulse";
 import { tokenQueries } from "@/lib/api/queries";
 import { useTerminalStore } from "@/stores/terminal";
 import { Terminal } from "./terminal";
@@ -166,11 +166,11 @@ it("uses 1m for young launches without changing established markets or overridin
     sells24h: 0,
   };
   const old = { ...launch, mint: "old", symbol: "OLD", launchedAt: now - 3600 };
-  const snapshot = { source: "demo", new: [launch, old], finalStretch: [], migrated: [] } as const;
-  for (const market of [market, old]) {
-    client.setQueryData(tokenQueries.detail(market.mint).queryKey, market);
+  const snapshot: PulseSnapshot = { source: "demo", new: [launch, old], finalStretch: [], migrated: [] };
+  for (const token of [market, { ...market, mint: old.mint, symbol: old.symbol }]) {
+    client.setQueryData(tokenQueries.detail(token.mint).queryKey, token);
     for (const interval of ["1m", "5m", "15m"] as const) {
-      client.setQueryData(tokenQueries.candles(market.mint, interval, "live").queryKey, [
+      client.setQueryData(tokenQueries.candles(token.mint, interval, "live").queryKey, [
         { time: 0, open: 10, high: 12, low: 9, close: interval === "1m" ? 11 : 10, volume: 3 },
       ]);
     }
@@ -178,15 +178,18 @@ it("uses 1m for young launches without changing established markets or overridin
   const view = (mint: string) =>
     createElement(QueryClientProvider, { client }, createElement(Terminal, { mint }));
   const { rerender, unmount } = render(view("new"));
-  const button = (name: string) => screen.getByRole("button", { name, exact: true });
-  const selected = (name: string) => expect(button(name).getAttribute("aria-pressed")).toBe("true");
+  const intervalButton = (name: string) => screen.getByRole("radio", { name });
+  const selected = (name: string) => expect(intervalButton(name).getAttribute("aria-checked")).toBe("true");
 
-  act(() => client.setQueryData(pulseQuery.queryKey, { ...snapshot, new: [...snapshot.new] }));
+  expect(intervalButton("5m").hasAttribute("disabled")).toBe(true);
+  fireEvent.click(intervalButton("5m"));
+  expect(useTerminalStore.getState().interval).toBe("15m");
+  act(() => client.setQueryData(pulseQuery.queryKey, snapshot));
   await waitFor(() => selected("1m"));
   expect(setData).toHaveBeenLastCalledWith([expect.objectContaining({ close: 11 })]);
   expect(useTerminalStore.getState().interval).toBe("15m");
 
-  fireEvent.click(button("5m"));
+  fireEvent.click(intervalButton("5m"));
   selected("5m");
   act(() => client.setQueryData(pulseQuery.queryKey, { ...snapshot, new: [old] }));
   await waitFor(() => selected("5m"));

@@ -50,6 +50,7 @@ export function PriceChart({
   mint,
   symbol,
   interval,
+  intervalPending,
   onIntervalChange,
   series,
   supply,
@@ -57,6 +58,7 @@ export function PriceChart({
   mint: string;
   symbol: string;
   interval: Interval;
+  intervalPending: boolean;
   onIntervalChange: (interval: Interval) => void;
   series: Pick<ReturnType<typeof useLiveCandles>, "data" | "isPending" | "isError" | "snapshotKey">;
   supply: number | null;
@@ -210,6 +212,7 @@ export function PriceChart({
         <ToggleGroup
           type="single"
           size="sm"
+          disabled={intervalPending}
           value={interval}
           onValueChange={(v) => v && onIntervalChange(v as Interval)}
           aria-label="Candle interval"

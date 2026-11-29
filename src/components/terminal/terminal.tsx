@@ -49,8 +49,9 @@ export function Terminal({ mint }: { mint: string }) {
   if (visit !== opening || young !== opening.young) setOpening({ ...visit, young });
 
   const interval = visit.interval ?? (young ? "1m" : preferredInterval);
-  const series = useLiveCandles(mint, interval, !isLaunchPending || visit.interval !== undefined);
+  const series = useLiveCandles(mint, interval, !isLaunchPending);
   function selectInterval(interval: Interval) {
+    if (isLaunchPending) return;
     setOpening({ ...visit, young, interval });
     if (!young) setPreferredInterval(interval);
   }
@@ -125,6 +126,7 @@ export function Terminal({ mint }: { mint: string }) {
               mint={mint}
               symbol={token?.symbol ?? ""}
               interval={interval}
+              intervalPending={isLaunchPending}
               onIntervalChange={selectInterval}
               series={series}
               supply={supply}
