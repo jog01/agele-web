@@ -1,17 +1,15 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Candle, Interval, Trade } from "@/lib/api/client";
+import type { Candle, Trade } from "@/lib/api/client";
+import { tokenQueries } from "@/lib/api/queries";
 import { useLiveCandles } from "./use-live-candles";
 
-const mocks = vi.hoisted(() => ({
-  query: vi.fn(),
-  subscribe: vi.fn(),
-}));
-vi.mock("@tanstack/react-query", () => ({ useQuery: mocks.query }));
-vi.mock("@/lib/api/queries", () => ({ tokenQueries: { candles: vi.fn() } }));
-vi.mock("./use-live-trades", () => ({ useLiveTrades: mocks.subscribe }));
+const subscribe = vi.hoisted(() => vi.fn());
+vi.mock("./use-live-trades", () => ({ useLiveTrades: subscribe }));
 
 const candle: Candle = { time: 120, open: 10, high: 12, low: 9, close: 11, volume: 100 };
 const trade: Trade = {
@@ -24,13 +22,14 @@ const trade: Trade = {
   tokenAmount: 2,
   amountUsd: 20,
 };
-const snapshot = (data: Candle[] | undefined, dataUpdatedAt = 1, isError = false) => ({
-  data,
-  dataUpdatedAt,
-  isPending: !data && !isError,
-  isError,
-});
-const emit = (value = trade) => act(() => mocks.subscribe.mock.lastCall?.[1](value));
+const emit = () => act(() => subscribe.mock.lastCall?.[1](trade));
+
+function setup() {
+  const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(QueryClientProvider, { client }, children);
+  return { client, wrapper };
+}
 
 afterEach(() => {
   cleanup();
@@ -38,44 +37,49 @@ afterEach(() => {
 });
 
 describe("useLiveCandles", () => {
-  it("merges live trades once and reports live prices", () => {
-    mocks.query.mockReturnValue(snapshot([candle]));
-    const onPrice = vi.fn();
-    const { result } = renderHook(() => useLiveCandles("a", "1m", onPrice));
+  it("merges a live trade once without changing the snapshot timestamp", async () => {
+    const { client, wrapper } = setup();
+    const key = tokenQueries.candles("a", "1m", "live").queryKey;
+    client.setQueryData(key, [candle], { updatedAt: 1 });
+    await client.invalidateQueries({ queryKey: key, refetchType: "none" });
+    const { result, unmount } = renderHook(() => useLiveCandles("a", "1m"), { wrapper });
     emit();
     emit();
-    expect(result.current.data[0]).toEqual({ ...candle, high: 15, close: 15, volume: 120 });
-    expect(onPrice).toHaveBeenCalledWith(15);
+    await waitFor(() => {
+      expect(result.current.data[0]).toEqual({ ...candle, high: 15, close: 15, volume: 120 });
+    });
+    expect(result.current.snapshotKey).toBe("a:1m:1");
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+    unmount();
+    client.clear();
   });
-  it("discards merged state on fresh snapshots, mint and interval changes", () => {
-    mocks.query.mockReturnValue(snapshot([candle]));
-    const { result, rerender } = renderHook(
-      ({ mint, interval }: { mint: string; interval: Interval }) => useLiveCandles(mint, interval),
-      { initialProps: { mint: "a", interval: "1m" as Interval } },
-    );
+
+  it("leaves the replay snapshot unchanged while updating the cached terminal intervals", () => {
+    const { client, wrapper } = setup();
+    const replayKey = tokenQueries.candles("a", "1h").queryKey;
+    const liveKey = tokenQueries.candles("a", "1h", "live").queryKey;
+    const snapshot = [{ ...candle, time: 0 }];
+    client.setQueryData(replayKey, snapshot);
+    client.setQueryData(liveKey, snapshot);
+    const { unmount } = renderHook(() => useLiveCandles("a", "1m"), { wrapper });
     emit();
-    mocks.query.mockReturnValue(snapshot([{ ...candle, close: 12 }], 2));
-    rerender({ mint: "a", interval: "1m" });
-    expect(result.current.data[0].close).toBe(12);
-    emit();
-    rerender({ mint: "b", interval: "1m" });
-    expect(result.current.data[0].close).toBe(12);
-    emit({ ...trade, mint: "b" });
-    rerender({ mint: "b", interval: "5m" });
-    expect(result.current.data[0].close).toBe(12);
+    expect(client.getQueryData(liveKey)?.at(-1)?.close).toBe(15);
+    expect(client.getQueryData(replayKey)).toBe(snapshot);
+    unmount();
+    client.clear();
   });
-  it("exposes loading, empty and error snapshots without inventing candles", () => {
-    mocks.query.mockReturnValue(snapshot(undefined));
-    const { result, rerender } = renderHook(() => useLiveCandles("a", "1m"));
+
+  it("does not invent candles for pending or empty snapshots", async () => {
+    const { client, wrapper } = setup();
+    const key = tokenQueries.candles("a", "1m", "live").queryKey;
+    const { result, unmount } = renderHook(() => useLiveCandles("a", "1m"), { wrapper });
     expect(result.current.isPending).toBe(true);
     emit();
+    expect(client.getQueryData(key)).toBeUndefined();
+    act(() => client.setQueryData(key, []));
+    await waitFor(() => expect(result.current.isPending).toBe(false));
     expect(result.current.data).toEqual([]);
-    mocks.query.mockReturnValue(snapshot([], 2));
-    rerender();
-    expect(result.current.data).toEqual([]);
-    mocks.query.mockReturnValue(snapshot(undefined, 3, true));
-    rerender();
-    expect(result.current.isError).toBe(true);
-    expect(result.current.data).toEqual([]);
+    unmount();
+    client.clear();
   });
 });

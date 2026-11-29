@@ -76,9 +76,9 @@ export const tokenQueries = {
         unwrap(await api.GET("/v1/tokens/{mint}", { params: { path: { mint } }, signal })),
       refetchInterval: 15_000,
     }),
-  candles: (mint: string, interval: Interval) =>
+  candles: (mint: string, interval: Interval, mode: "snapshot" | "live" = "snapshot") =>
     queryOptions({
-      queryKey: ["tokens", mint, "candles", interval],
+      queryKey: ["tokens", mint, "candles", interval, ...(mode === "live" ? ["live"] : [])],
       queryFn: async ({ signal }) =>
         unwrap(
           await api.GET("/v1/tokens/{mint}/candles", {

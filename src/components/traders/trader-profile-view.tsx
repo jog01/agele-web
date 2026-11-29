@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -11,10 +10,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useFollow } from "@/hooks/use-follow";
+import { useTraderProfile } from "@/hooks/use-trader-profile";
 import { ApiError, type LeaderboardWindow } from "@/lib/api/client";
 import { LEADERBOARD_WINDOWS } from "@/lib/api/leaderboard";
 import type { components } from "@/lib/api/schema";
-import { traderProfileQuery } from "@/lib/api/traders";
 import { changeTone, formatHold, formatPct, formatUsd } from "@/lib/format";
 import { solanaCluster } from "@/lib/solana/cluster";
 import { cn } from "@/lib/utils";
@@ -184,7 +183,7 @@ export function TraderProfileView({
   initialWindow?: LeaderboardWindow;
 }) {
   const auth = useAuth();
-  const { data, error, isPending, refetch } = useQuery(traderProfileQuery(wallet, auth));
+  const { data, error, isPending, refetch } = useTraderProfile(wallet, auth);
   if (isPending) return <TraderProfileLoading />;
 
   const missing = error instanceof ApiError && (error.status === 400 || error.status === 404);
