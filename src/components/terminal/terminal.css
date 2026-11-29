@@ -1,25 +1,151 @@
+.terminal-workspace {
+  padding: var(--terminal-gap);
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.terminal-center {
+  gap: var(--terminal-gap);
+}
+.terminal-chart {
+  height: clamp(240px, 35.55svh, 360px);
+}
+.terminal-splitter {
+  height: var(--terminal-gap);
+}
+.terminal-splitter::after {
+  top: calc(50% - 1px);
+}
+.terminal-workspace > hr {
+  width: var(--terminal-gap);
+}
+.terminal-workspace > hr::after {
+  left: calc(50% - 1px);
+}
+.terminal-summary {
+  min-height: 66px;
+}
+.terminal-summary,
+.terminal-markets-frame,
+.terminal-chart-frame,
+.terminal-activity-frame,
+.terminal-rail-frame {
+  border-radius: 8px;
+}
+.terminal-summary-identity {
+  display: grid;
+  grid-template: "mark name price" auto "mark address price" auto / auto minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  column-gap: 10px;
+  padding: 8px 16px;
+}
+.terminal-summary-avatar {
+  grid-area: mark;
+}
+.terminal-summary-name {
+  grid-area: name;
+}
+.terminal-summary-address {
+  grid-area: address;
+}
+.terminal-summary-address button {
+  width: 24px;
+  height: 24px;
+}
+.terminal-summary-price {
+  grid-area: price;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.terminal-summary-stat {
+  padding: 12px 16px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.terminal-chart-toolbar button {
+  padding-inline: 8px;
+  font-size: 12px;
+}
+.terminal-chart-toolbar {
+  box-shadow: inset 0 -1px var(--border);
+}
+.terminal-chart-legend {
+  max-width: calc(100% - 146px);
+}
+.terminal-chart-legend,
+.terminal-chart-denomination {
+  position: absolute;
+  top: 8px;
+  z-index: 1;
+  pointer-events: none;
+}
+.terminal-chart-legend {
+  left: 12px;
+}
+.terminal-chart-denomination {
+  right: 80px;
+}
+.terminal-activity-tabs {
+  scrollbar-width: none;
+}
+.terminal-activity-tabs [data-slot="tabs-list"],
+.terminal-activity-tabs [data-slot="tabs-trigger"] {
+  height: 44px;
+}
+.terminal-activity-tabs [data-slot="tabs-list"] {
+  padding-block: 0;
+}
+.terminal-activity-tabs [data-slot="tabs-trigger"] {
+  padding-inline: 8px;
+  font-size: 13px;
+}
+.terminal-activity-tabs [data-slot="tabs-trigger"]::after {
+  bottom: 1px;
+}
+.terminal-workspace .terminal-order-ticket,
+.terminal-sheet .terminal-order-ticket {
+  padding: 16px;
+}
+@media (pointer: coarse) {
+  .terminal-summary-address button {
+    width: 44px;
+    height: 44px;
+  }
+  .terminal-chart-toolbar button,
+  .terminal-chart-settings :is(button, label, select),
+  :is(.terminal-workspace, .terminal-sheet) .terminal-order-ticket :is(button, input, summary),
+  .terminal-market-context summary {
+    min-height: 44px;
+  }
+  .terminal-chart-settings select {
+    font-size: 16px;
+  }
+}
 .terminal-workspace [data-slot="skeleton"] {
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
 }
 .terminal-activity [data-slot="table"] {
-  font-size: 11px;
+  font-size: 12px;
 }
 .terminal-activity [data-slot="table-head"] {
-  height: 28px;
+  height: 32px;
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 12px;
 }
 .terminal-activity [data-slot="table-cell"] {
   padding-block: 6px;
+  font-variant-numeric: tabular-nums;
 }
-.terminal-activity [data-slot="table-row"] {
-  height: 32px;
+.terminal-activity tbody [data-slot="table-row"],
+.terminal-activity .terminal-table-skeleton-row {
+  height: 44px;
 }
 @media (min-width: 768px) {
   .terminal-workspace {
-    grid-template-columns: minmax(0, 1fr) 6px var(--ticket-width);
+    grid-template-columns: minmax(0, 1fr) var(--terminal-gap) var(--ticket-width);
+    padding-bottom: var(--terminal-gap);
   }
   .terminal-chart {
     height: var(--panel-height);
@@ -27,6 +153,41 @@
 }
 @media (min-width: 1024px) {
   .terminal-workspace {
-    grid-template-columns: var(--markets-width) 6px minmax(0, 1fr) 6px var(--ticket-width);
+    grid-template-columns: var(--markets-width) var(--terminal-gap) minmax(0, 1fr) var(--terminal-gap) var(
+        --ticket-width
+      );
+  }
+}
+@media (width < 768px) {
+  .terminal-chart-legend {
+    max-width: calc(100% - 24px);
+  }
+  .terminal-chart-toolbar button {
+    min-height: 44px;
+  }
+  .terminal-summary-identity {
+    grid-template-areas: "mark name price" "mark address trade";
+    column-gap: 10px;
+    padding-inline: 12px;
+  }
+  .terminal-summary-price {
+    flex-flow: row wrap;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 0 8px;
+  }
+  .terminal-summary-address {
+    grid-column-end: -1;
+    justify-self: start;
+  }
+  .terminal-summary-trade {
+    grid-area: trade;
+    justify-self: end;
+  }
+  .terminal-summary-stat {
+    padding: 4.75px clamp(5px, 10vw - 27px, 12px);
+  }
+  .terminal-activity {
+    margin-top: var(--terminal-gap);
   }
 }

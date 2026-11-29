@@ -8,7 +8,7 @@ export function TableSkeleton({ label, columns = 6 }: { label: string; columns?:
         {Array.from({ length: 7 }, (_, row) => `row-${row}`).map((row) => (
           <div
             key={row}
-            className="grid h-8 items-center gap-5 border-b border-border/40"
+            className="terminal-table-skeleton-row grid h-8 items-center gap-5 border-b border-border/40"
             style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
           >
             {Array.from({ length: columns }, (_, column) => `column-${column}`).map((column) => (
@@ -79,7 +79,7 @@ export function TerminalSkeleton() {
       role="status"
       aria-label="Loading trading workspace"
       aria-busy="true"
-      className="grid min-w-0 gap-1.5 p-1 md:h-full md:min-h-[480px] md:grid-cols-[minmax(0,1fr)_304px] lg:grid-cols-[248px_minmax(0,1fr)_304px]"
+      className="grid min-w-0 gap-3 p-3 md:h-full md:min-h-[480px] md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[240px_minmax(0,1fr)_320px]"
     >
       <span className="sr-only">Loading trading workspace</span>
       <div aria-hidden className="hidden min-h-0 overflow-hidden rounded-md border bg-card lg:block">
@@ -89,17 +89,17 @@ export function TerminalSkeleton() {
         </div>
         <TableSkeleton label="Loading markets" columns={2} />
       </div>
-      <div aria-hidden className="flex min-h-0 min-w-0 flex-col gap-1.5">
-        <div className="flex h-[66px] shrink-0 items-center gap-3 rounded-md border bg-card px-3">
+      <div aria-hidden className="flex min-h-0 min-w-0 flex-col gap-3">
+        <div className="flex h-[135px] shrink-0 items-center gap-3 rounded-[8px] border bg-card px-3 xl:h-[66px]">
           <Skeleton className="size-8 shrink-0 rounded-full motion-reduce:animate-none" />
           <Skeleton className="h-7 w-24 motion-reduce:animate-none" />
           <Skeleton className="ml-auto h-7 w-1/2 motion-reduce:animate-none" />
         </div>
-        <div className="relative h-[360px] overflow-hidden rounded-md border bg-card md:h-auto md:min-h-[220px] md:flex-[2]">
+        <div className="relative h-[clamp(240px,35.55svh,360px)] overflow-hidden rounded-[8px] border bg-card md:h-auto md:min-h-[220px] md:flex-[2.16]">
           <ChartSkeleton />
         </div>
-        <div className="min-h-[160px] overflow-hidden rounded-md border bg-card md:flex-1">
-          <div className="flex h-9 items-center gap-4 border-b px-3">
+        <div className="min-h-[160px] overflow-hidden rounded-[8px] border bg-card md:flex-1">
+          <div className="flex h-11 items-center gap-4 border-b px-3">
             {[0, 1, 2].map((key) => (
               <Skeleton key={key} className="h-3 w-12 motion-reduce:animate-none" />
             ))}
@@ -107,8 +107,8 @@ export function TerminalSkeleton() {
           <TableSkeleton label="Loading activity" columns={5} />
         </div>
       </div>
-      <aside aria-hidden className="hidden min-h-0 flex-col gap-1.5 md:flex">
-        <div className="min-h-0 flex-[2] overflow-hidden rounded-md border bg-card">
+      <aside aria-hidden className="hidden min-h-0 flex-col gap-3 md:flex">
+        <div className="min-h-0 flex-[1.407] overflow-hidden rounded-[8px] border bg-card">
           <OrderSkeleton />
         </div>
         <div className="min-h-[106px] flex-1 overflow-hidden rounded-md border bg-card">

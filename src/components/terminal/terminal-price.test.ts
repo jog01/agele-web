@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Token, Trade } from "@/lib/api/client";
@@ -97,10 +97,13 @@ it("keeps the header and chart aligned across live trades, cached navigation and
     const summary = within(screen.getByRole("region", { name: "A summary" }));
     const chart = within(screen.getByRole("region", { name: "A price chart" }));
     expect(summary.getByText(priceText)).toBeTruthy();
-    expect(chart.getAllByText((text) => text.startsWith(`C ${priceText} ·`))).toHaveLength(2);
+    expect(chart.getByText((text) => text.startsWith(`C ${priceText} ·`))).toBeTruthy();
     expect(setData).toHaveBeenLastCalledWith([expect.objectContaining({ close: price })]);
   };
   assertPrice(11);
+  fireEvent.click(screen.getByRole("button", { name: "Trade" }));
+  expect(screen.getByRole("dialog", { name: "Trade A" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
   rerender(view("b"));
   rerender(view("a"));
   assertPrice(11);

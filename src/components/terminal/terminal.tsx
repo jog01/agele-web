@@ -1,22 +1,21 @@
 "use client";
 
 import { type CSSProperties, useId, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useLiveCandles } from "@/hooks/use-live-candles";
 import { useToken } from "@/lib/api/queries";
 import { tokenSupply } from "@/lib/candles";
-import { cn } from "@/lib/utils";
 import { useTerminalStore } from "@/stores/terminal";
 import { ActivityPanel } from "./activity-panel";
 import { AssetSummary } from "./asset-summary";
 import { MarketExplorer } from "./market-explorer";
-import { MarketContext, OrderTicket, type Side } from "./order-ticket";
+import { MarketContext, OrderTicket } from "./order-ticket";
 import { PanelResizer } from "./panel-resizer";
 import { PriceChart } from "./price-chart";
 import {
   clamp,
   DEFAULT_LAYOUT,
+  PANEL_GAP,
   panelWidths,
   useDesktopTerminal,
   usePanelLayout,
@@ -32,7 +31,7 @@ export function Terminal({ mint }: { mint: string }) {
   const price = close ?? token?.priceUsd ?? null;
   const supply = tokenSupply(token);
   const marketCap = close !== undefined && supply !== null ? close * supply : token?.marketCapUsd;
-  const [sheetSide, setSheetSide] = useState<Side | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [explorerCollapsed, setExplorerCollapsed] = useState(false);
   const id = useId();
   const { layout, update } = usePanelLayout();
@@ -46,10 +45,12 @@ export function Terminal({ mint }: { mint: string }) {
     explorerCollapsed,
     layout,
   );
-  const chartMax = Math.max(220, center.height - 166);
-  const chart = clamp((center.height - 6) * layout.chart, 220, chartMax);
-  const orderMax = Math.max(230, rail.height - 106);
-  const order = clamp((rail.height - 6) * layout.order, 230, orderMax);
+  const centerSpace = center.height - PANEL_GAP;
+  const railSpace = rail.height - PANEL_GAP;
+  const chartMax = Math.max(220, centerSpace - 160);
+  const chart = clamp(Math.round(centerSpace * layout.chart), 220, chartMax);
+  const orderMax = Math.max(230, railSpace - 100);
+  const order = clamp(Math.round(railSpace * layout.order), 230, orderMax);
 
   if (isError) {
     return (
@@ -61,11 +62,15 @@ export function Terminal({ mint }: { mint: string }) {
 
   return (
     <div
-      className={cn(
-        "terminal-workspace grid min-h-0 min-w-0 grid-cols-1 p-1 pb-24 md:h-full md:min-h-[480px] md:pb-1",
-      )}
+      className="terminal-workspace grid min-h-0 min-w-0 grid-cols-1 md:h-full md:min-h-[480px]"
       ref={workspace.ref}
-      style={{ "--markets-width": `${markets}px`, "--ticket-width": `${ticket}px` } as CSSProperties}
+      style={
+        {
+          "--terminal-gap": `${PANEL_GAP}px`,
+          "--markets-width": `${markets}px`,
+          "--ticket-width": `${ticket}px`,
+        } as CSSProperties
+      }
     >
       <div
         id={`${id}-markets`}
@@ -87,12 +92,23 @@ export function Terminal({ mint }: { mint: string }) {
         onReset={() => update({ markets: DEFAULT_LAYOUT.markets })}
         className="hidden lg:block"
       />
-      <div className="terminal-center flex min-h-0 min-w-0 flex-col gap-1">
-        <AssetSummary token={token} price={price} marketCap={marketCap} />
+      <div className="terminal-center flex min-h-0 min-w-0 flex-col">
+        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+          <AssetSummary token={token} price={price} marketCap={marketCap} />
+          <SheetContent side="bottom" className="terminal-sheet max-h-[90dvh] overflow-auto">
+            <SheetHeader>
+              <SheetTitle>Trade {token?.symbol}</SheetTitle>
+              <SheetDescription>
+                Choose an amount or use a preset. Live orders require wallet signing.
+              </SheetDescription>
+            </SheetHeader>
+            <OrderTicket key={mint} token={token} price={price} />
+          </SheetContent>
+        </Sheet>
         <div ref={center.ref} className="flex min-h-0 flex-1 flex-col">
           <div
             id={`${id}-chart`}
-            className="terminal-chart flex h-[360px] min-h-0 shrink-0 flex-col"
+            className="terminal-chart flex min-h-0 shrink-0 flex-col"
             style={{ "--panel-height": `${chart}px` } as CSSProperties}
           >
             <PriceChart
@@ -110,13 +126,13 @@ export function Terminal({ mint }: { mint: string }) {
             value={chart}
             min={220}
             max={chartMax}
-            onChange={(height) => update({ chart: height / Math.max(1, center.height - 6) })}
+            onChange={(height) => update({ chart: height / Math.max(1, centerSpace) })}
             onReset={() => update({ chart: DEFAULT_LAYOUT.chart })}
-            className="hidden w-full md:block"
+            className="terminal-splitter hidden w-full md:block"
           />
           <div
             id={`${id}-activity`}
-            className="terminal-activity mt-1 flex min-h-[300px] min-w-0 flex-1 flex-col md:mt-0 md:min-h-0"
+            className="terminal-activity flex min-h-[300px] min-w-0 flex-1 flex-col md:min-h-0"
           >
             <ActivityPanel mint={mint} />
           </div>
@@ -140,7 +156,7 @@ export function Terminal({ mint }: { mint: string }) {
       >
         <div
           id={`${id}-order`}
-          className="min-h-0 shrink-0 overflow-auto overscroll-contain rounded-md border bg-card"
+          className="terminal-rail-frame min-h-0 shrink-0 overflow-auto overscroll-contain border bg-card"
           style={{ height: `${order}px` }}
         >
           <OrderTicket key={mint} token={token} price={price} />
@@ -152,46 +168,17 @@ export function Terminal({ mint }: { mint: string }) {
           value={order}
           min={230}
           max={orderMax}
-          onChange={(height) => update({ order: height / Math.max(1, rail.height - 6) })}
+          onChange={(height) => update({ order: height / Math.max(1, railSpace) })}
           onReset={() => update({ order: DEFAULT_LAYOUT.order })}
-          className="w-full"
+          className="terminal-splitter w-full"
         />
         <div
           id={`${id}-context`}
-          className="min-h-0 flex-1 overflow-auto overscroll-contain rounded-md border bg-card"
+          className="terminal-rail-frame min-h-0 flex-1 overflow-auto overscroll-contain border bg-card"
         >
           <MarketContext token={token} />
         </div>
       </aside>
-      <div className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-20 grid grid-cols-2 gap-2 border-t bg-sidebar p-3 md:hidden">
-        <Button
-          className="h-11 bg-positive text-positive-foreground hover:bg-positive/90"
-          onClick={() => setSheetSide("buy")}
-        >
-          Buy {token?.symbol}
-        </Button>
-        <Button variant="secondary" className="h-11" onClick={() => setSheetSide("sell")}>
-          Sell {token?.symbol}
-        </Button>
-      </div>
-      <Sheet open={sheetSide !== null} onOpenChange={(open) => !open && setSheetSide(null)}>
-        <SheetContent side="bottom" className="max-h-[90dvh] overflow-auto">
-          <SheetHeader>
-            <SheetTitle>Trade {token?.symbol}</SheetTitle>
-            <SheetDescription>
-              Choose an amount or use a preset. Live orders require wallet signing.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="px-4 pb-4">
-            <OrderTicket
-              key={`${mint}-${sheetSide}`}
-              token={token}
-              price={price}
-              initialSide={sheetSide ?? "buy"}
-            />
-          </div>
-        </SheetContent>
-      </Sheet>
     </div>
   );
 }

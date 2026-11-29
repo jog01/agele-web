@@ -33,19 +33,29 @@ flowchart TD
 
 ## Focused workspace
 
-The chart stays central: laptops pair it with the order ticket, while the explorer and top traders appear from 1536px. Mobile opens order entry in a Buy or Sell sheet. Panels use the shared spacing contract; shorter desktop viewports retain internal scrolling rather than clipping chart or activity content.
+At 1440 × 900, the default workspace has 12px gutters and a 240px markets explorer, an 832px center and a 320px order rail. The chart and activity split their available space to start at 480px and 222px. The order ticket starts at 456px with 16px content padding. Shorter viewports keep minimum chart and activity heights. Resize handles support dragging and arrow keys; Enter or double-click resets that dimension. Legacy saved dimensions matching old defaults adopt the new defaults; other saved dimensions are carried over.
 
-Intervals stay visible above the chart. **Display** reveals range, scale, chart style, moving averages and overlays without keeping every option on screen. Estimated receive, minimum receive and slippage remain visible in the ticket; **Fees & price impact** and **Market details** disclose secondary information. Quote review still shows the complete available fee breakdown before signing.
+At 390 × 844, the chart is about 300px tall and about 262px of activity is visible above the primary navigation. The token header’s **Trade** button opens the same ticket in a sheet, with Buy selected by default and Sell available inside. Phones use a current-interval menu; **Display** reveals range, scale, chart style, moving averages and overlays at any size. **Fees & price impact** and **Market details** disclose secondary information without clipping the ticket. Quote review still shows the complete available fee breakdown before signing.
+
+The terminal still reads token details, candles, trades and holders from `GET /v1/tokens/{mint}` and its `/candles`, `/trades` and `/holders` routes, with live updates over the same WebSocket gateway. See the [live data contract](live-data.md). No quote or signing calls were changed.
 
 ```mermaid
 flowchart LR
   Chart[Chart and interval controls] --> Display[Display disclosure]
   Display --> Style[Range, scale and overlays]
-  Ticket[Order ticket or mobile sheet] --> Estimate[Receive and slippage]
+  Header[Mobile token header: Trade] --> Sheet[Order sheet: Buy or Sell]
+  Rail[Desktop order rail] --> Ticket[Shared order ticket]
+  Sheet --> Ticket
+  Ticket --> Estimate[Receive and slippage]
   Estimate --> Fees[Optional fee details]
   Estimate --> Review[Quote review with fees]
   Fees --> Review
 ```
+
+| Demo viewport | Screenshot |
+| --- | --- |
+| Desktop, 1440 × 900 | [SOL terminal with pinned watchlist](images/terminal-spacing-desktop.png) |
+| Mobile, 390 × 844 | [SOL terminal with header Trade button](images/terminal-spacing-mobile.png) |
 
 ## Trade states
 

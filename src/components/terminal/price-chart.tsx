@@ -11,9 +11,16 @@ import {
   PriceScaleMode,
   type UTCTimestamp,
 } from "lightweight-charts";
-import { Settings2 } from "lucide-react";
+import { ChevronDown, Settings2 } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { useLiveCandles } from "@/hooks/use-live-candles";
 import { useMarketDataMode } from "@/hooks/use-market-data-source";
@@ -202,22 +209,44 @@ export function PriceChart({
   return (
     <section
       aria-label={`${symbol} price chart`}
-      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border bg-card"
+      className="terminal-chart-frame flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border bg-card"
     >
-      <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-2 py-1 [&_[data-slot=toggle-group-item]]:h-7 [&_[data-slot=toggle-group-item]]:px-2 [&_[data-slot=toggle-group-item]]:text-[11px]">
+      <div className="terminal-chart-toolbar flex min-h-11 shrink-0 flex-wrap items-center gap-x-1 px-2 text-xs">
         <ToggleGroup
           type="single"
           size="sm"
           value={interval}
           onValueChange={(v) => v && setInterval(v as Interval)}
           aria-label="Candle interval"
+          className="hidden md:flex"
         >
           {CANDLE_INTERVALS.map((i) => (
-            <ToggleGroupItem key={i} value={i} className="h-7 px-2 text-[11px]">
+            <ToggleGroupItem key={i} value={i}>
               {i}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              className="gap-2 px-2 text-xs md:hidden"
+              aria-label={`Candle interval: ${interval}`}
+            >
+              {interval}
+              <ChevronDown className="size-3.5" aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuRadioGroup value={interval} onValueChange={(v) => setInterval(v as Interval)}>
+              {CANDLE_INTERVALS.map((i) => (
+                <DropdownMenuRadioItem key={i} value={i} className="pointer-coarse:min-h-11">
+                  {i}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <ToggleGroup
           type="single"
           size="sm"
@@ -231,7 +260,7 @@ export function PriceChart({
         <Button
           variant="ghost"
           size="sm"
-          className="ml-auto h-7 px-2 text-muted-foreground text-[11px]"
+          className="ml-auto px-2 text-muted-foreground text-xs"
           aria-expanded={settingsOpen}
           aria-controls="chart-settings"
           onClick={() => setSettingsOpen((open) => !open)}
@@ -240,43 +269,10 @@ export function PriceChart({
           Display
         </Button>
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-2 py-1.5">
-        {legend && (
-          <p
-            className="tabular hidden flex-wrap gap-x-3 gap-y-1 font-mono text-muted-foreground text-[11px] lg:flex"
-            aria-live="off"
-          >
-            <span>O {format(legend.open)}</span>
-            <span>H {format(legend.high)}</span>
-            <span>L {format(legend.low)}</span>
-            <span className={legend.close >= legend.open ? "text-positive" : "text-negative"}>
-              C {format(legend.close)} ·{" "}
-              {formatPct(legend.open ? (legend.close / legend.open - 1) * 100 : null)}
-            </span>
-            <span>Vol {formatCompactUsd(legend.volume)}</span>
-          </p>
-        )}
-        <span className="text-muted-foreground text-[10px]">
-          {chartMode === "price" ? "Price (USD)" : "Market cap (USD)"}
-          {demoMode && " · demo"}
-        </span>
-        {legend && (
-          <p
-            className="tabular flex flex-wrap gap-x-3 gap-y-1 font-mono text-muted-foreground text-[11px] lg:hidden"
-            aria-live="off"
-          >
-            <span className={legend.close >= legend.open ? "text-positive" : "text-negative"}>
-              C {format(legend.close)} ·{" "}
-              {formatPct(legend.open ? (legend.close / legend.open - 1) * 100 : null)}
-            </span>
-            <span>Vol {formatCompactUsd(legend.volume)}</span>
-          </p>
-        )}
-      </div>
       <div
         id="chart-settings"
         hidden={!settingsOpen}
-        className="max-h-[40%] shrink-0 overflow-auto border-y border-border/60 bg-background/30 px-2 py-2 text-xs text-muted-foreground"
+        className="terminal-chart-settings max-h-[40%] shrink-0 overflow-auto border-y border-border/60 bg-background/30 px-2 py-2 text-xs text-muted-foreground"
       >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <ToggleGroup
@@ -358,6 +354,25 @@ export function PriceChart({
           role="img"
           aria-label={`${symbol} candlestick chart, ${interval} interval`}
         />
+        {legend && (
+          <p
+            className="terminal-chart-legend tabular flex flex-wrap gap-x-3 font-mono text-muted-foreground text-xs"
+            aria-live="off"
+          >
+            <span className="hidden xl:inline">O {format(legend.open)}</span>
+            <span className="hidden xl:inline">H {format(legend.high)}</span>
+            <span className="hidden xl:inline">L {format(legend.low)}</span>
+            <span className={legend.close >= legend.open ? "text-positive" : "text-negative"}>
+              C {format(legend.close)} ·{" "}
+              {formatPct(legend.open ? (legend.close / legend.open - 1) * 100 : null)}
+            </span>
+            <span>Vol {formatCompactUsd(legend.volume)}</span>
+          </p>
+        )}
+        <span className="terminal-chart-denomination hidden text-muted-foreground text-xs md:block">
+          {chartMode === "price" ? "Price (USD)" : "Market cap (USD)"}
+          {demoMode && " · demo"}
+        </span>
         {isPending && <ChartSkeleton />}
         {isError && (
           <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">

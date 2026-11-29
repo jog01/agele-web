@@ -2,8 +2,11 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-const STORAGE_KEY = "agele-panel-layout-v1";
-export const DEFAULT_LAYOUT = { markets: 248, ticket: 304, chart: 0.68, order: 0.66 };
+const LEGACY_STORAGE_KEY = "agele-panel-layout-v1";
+const STORAGE_KEY = "agele-panel-layout-v2";
+const LEGACY_DEFAULTS = { markets: 248, ticket: 304, chart: 0.68, order: 0.66 };
+export const PANEL_GAP = 12;
+export const DEFAULT_LAYOUT = { markets: 240, ticket: 320, chart: 480 / 702, order: 456 / 780 };
 type Layout = typeof DEFAULT_LAYOUT;
 
 export function clamp(value: number, min: number, max: number) {
@@ -31,21 +34,24 @@ export function panelWidths(
   collapsed: boolean,
   layout: Pick<Layout, "markets" | "ticket">,
 ) {
-  const gutters = desktop ? 12 : 6;
+  const gutters = (desktop ? 2 : 1) * PANEL_GAP;
   const marketsMax = collapsed ? 48 : clamp(width - 360 - gutters - clamp(layout.ticket, 260, 440), 200, 380);
   const markets = collapsed ? 48 : clamp(layout.markets, 200, marketsMax);
   const ticketMax = clamp(width - 360 - gutters - (desktop ? markets : 0), 260, 440);
   return { markets, marketsMax, ticket: clamp(layout.ticket, 260, ticketMax), ticketMax };
 }
 
-export function parseLayout(raw: string | null): Layout {
+export function parseLayout(raw: string | null, legacy = false): Layout {
   try {
     const value = JSON.parse(raw ?? "null");
     return Object.fromEntries(
-      Object.entries(DEFAULT_LAYOUT).map(([key, fallback]) => {
+      (Object.keys(DEFAULT_LAYOUT) as Array<keyof Layout>).map((key) => {
+        const fallback = DEFAULT_LAYOUT[key];
         const saved = value?.[key];
         const [min, max] = key === "markets" ? [200, 380] : key === "ticket" ? [260, 440] : [0, 1];
-        return [key, typeof saved === "number" && Number.isFinite(saved) ? clamp(saved, min, max) : fallback];
+        const valid =
+          typeof saved === "number" && Number.isFinite(saved) && (!legacy || saved !== LEGACY_DEFAULTS[key]);
+        return [key, valid ? clamp(saved, min, max) : fallback];
       }),
     ) as Layout;
   } catch {
@@ -57,7 +63,11 @@ export function usePanelLayout() {
   const [layout, setLayout] = useState(DEFAULT_LAYOUT);
   useEffect(() => {
     try {
-      setLayout(parseLayout(localStorage.getItem(STORAGE_KEY)));
+      const saved = localStorage.getItem(STORAGE_KEY);
+      const legacy = saved === null ? localStorage.getItem(LEGACY_STORAGE_KEY) : null;
+      const next = legacy === null ? parseLayout(saved) : parseLayout(legacy, true);
+      setLayout(next);
+      if (legacy !== null) localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
       /* Storage is optional. */
     }
