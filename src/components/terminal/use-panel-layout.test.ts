@@ -71,3 +71,42 @@ it("observes replacement panels after an API error and recovery", () => {
   act(() => observers[1].notify(960));
   expect(screen.getByTestId("panel").textContent).toBe("960");
 });
+
+function HeightOnlyPanel({ onRender }: { onRender: () => void }) {
+  onRender();
+  const size = usePanelSize("height");
+  return createElement("div", { ref: size.ref, "data-testid": "height-panel" }, size.height);
+}
+
+it("skips re-renders when an untracked axis changes", () => {
+  let notify!: (width: number, height: number) => void;
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe = vi.fn();
+      disconnect = vi.fn();
+      constructor(callback: ResizeObserverCallback) {
+        notify = (width, height) =>
+          callback(
+            [{ contentRect: { width, height } } as ResizeObserverEntry],
+            this as unknown as ResizeObserver,
+          );
+      }
+    },
+  );
+  let renders = 0;
+  render(
+    createElement(HeightOnlyPanel, {
+      onRender: () => {
+        renders += 1;
+      },
+    }),
+  );
+  act(() => notify(840, 600));
+  const afterInitial = renders;
+  act(() => notify(1032, 600));
+  expect(renders).toBe(afterInitial);
+  act(() => notify(1032, 640));
+  expect(renders).toBe(afterInitial + 1);
+  expect(screen.getByTestId("height-panel").textContent).toBe("640");
+});

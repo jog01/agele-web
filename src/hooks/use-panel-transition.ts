@@ -3,13 +3,27 @@
 import { useCallback, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 
-// Animate snapshots, not grid widths: live charts only resize once per toggle.
-export function usePanelTransition() {
-  const current = useRef<ViewTransition | null>(null);
+export type PanelTransitionDirection = "expand" | "collapse";
+
+const PANEL_MOTION: Record<PanelTransitionDirection, { offsetX: number; duration: number }> = {
+  expand: { offsetX: -16, duration: 200 },
+  collapse: { offsetX: 12, duration: 160 },
+};
+
+const PANEL_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+// Animate only the sidebar on the compositor so live charts resize once per toggle
+// without full-viewport View Transition snapshot stalls.
+export function usePanelTransition<T extends HTMLElement = HTMLElement>() {
+  const target = useRef<T | null>(null);
+  const current = useRef<Animation | null>(null);
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const stop = () => current.current?.skipTransition();
+    const stop = () => {
+      current.current?.cancel();
+      current.current = null;
+    };
     const onPreferenceChange = () => {
       if (preference.matches) stop();
     };
@@ -17,16 +31,17 @@ export function usePanelTransition() {
     return () => {
       preference.removeEventListener("change", onPreferenceChange);
       stop();
-      current.current = null;
-      document.documentElement.classList.remove("terminal-layout-motion");
     };
   }, []);
 
-  return useCallback((update: () => void, instant = false) => {
-    current.current?.skipTransition();
+  const run = useCallback((update: () => void, direction: PanelTransitionDirection, instant = false) => {
+    current.current?.cancel();
+    current.current = null;
+    const element = target.current;
     if (
       instant ||
-      typeof document.startViewTransition !== "function" ||
+      !element ||
+      typeof element.animate !== "function" ||
       document.visibilityState !== "visible" ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
@@ -34,24 +49,27 @@ export function usePanelTransition() {
       return;
     }
 
-    const root = document.documentElement;
-    root.classList.add("terminal-layout-motion");
-    let transition: ViewTransition;
+    flushSync(update);
+    const { offsetX, duration } = PANEL_MOTION[direction];
+    let animation: Animation;
     try {
-      transition = document.startViewTransition(() => flushSync(update));
+      animation = element.animate(
+        [
+          { transform: `translate3d(${offsetX}px, 0, 0)`, opacity: 0.72 },
+          { transform: "translate3d(0, 0, 0)", opacity: 1 },
+        ],
+        { duration, easing: PANEL_EASING },
+      );
     } catch {
-      root.classList.remove("terminal-layout-motion");
-      update();
       return;
     }
-    current.current = transition;
+    current.current = animation;
     const cleanUp = () => {
-      if (current.current !== transition) return;
+      if (current.current !== animation) return;
       current.current = null;
-      root.classList.remove("terminal-layout-motion");
     };
-    // Skipped/unsupported captures still apply the update and must not reject globally.
-    void transition.ready.catch(() => {});
-    void transition.finished.then(cleanUp, cleanUp);
+    void animation.finished.then(cleanUp, cleanUp);
   }, []);
+
+  return { ref: target, run };
 }

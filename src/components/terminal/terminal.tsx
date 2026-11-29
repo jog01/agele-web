@@ -65,13 +65,13 @@ export function Terminal({ mint }: { mint: string }) {
   const marketCap = close !== undefined && supply !== null ? close * supply : token?.marketCapUsd;
   const [sheetOpen, setSheetOpen] = useState(false);
   const [explorerCollapsed, setExplorerCollapsed] = useState(false);
-  const transitionPanels = usePanelTransition();
+  const transitionPanels = usePanelTransition<HTMLDivElement>();
   const id = useId();
   const { layout, update } = usePanelLayout();
-  const workspace = usePanelSize();
-  const summary = usePanelSize();
-  const center = usePanelSize();
-  const rail = usePanelSize();
+  const workspace = usePanelSize("width");
+  const summary = usePanelSize("height");
+  const center = usePanelSize("height");
+  const rail = usePanelSize("height");
   const desktop = useDesktopTerminal();
   const { markets, marketsMax, ticket, ticketMax } = panelWidths(
     workspace.width || 1440,
@@ -109,12 +109,20 @@ export function Terminal({ mint }: { mint: string }) {
     >
       <div
         id={`${id}-markets`}
+        ref={transitionPanels.ref}
         className="terminal-markets hidden min-h-0 min-w-0 overflow-hidden lg:flex [&>section]:h-full [&>section]:w-full"
       >
         <MarketExplorer
           activeMint={mint}
           collapsed={explorerCollapsed}
-          onToggle={(event) => transitionPanels(() => setExplorerCollapsed((v) => !v), event.detail === 0)}
+          onToggle={(event) => {
+            const nextCollapsed = !explorerCollapsed;
+            transitionPanels.run(
+              () => setExplorerCollapsed(nextCollapsed),
+              nextCollapsed ? "collapse" : "expand",
+              event.detail === 0,
+            );
+          }}
         />
       </div>
       <PanelResizer
