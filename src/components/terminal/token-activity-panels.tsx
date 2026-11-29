@@ -259,7 +259,7 @@ function HolderRow({
         </div>
       </div>
       {position && (
-        <dl className="tabular grid grid-cols-2 gap-x-4 gap-y-2 @lg:flex @lg:flex-wrap @lg:gap-x-6">
+        <dl className="tabular grid grid-cols-2 gap-x-4 gap-y-2 @lg:flex @lg:flex-wrap @lg:gap-x-6 pointer-coarse:[&_dd]:flex pointer-coarse:[&_dd]:min-h-11 pointer-coarse:[&_dd]:items-center pointer-coarse:[&_dd]:gap-1">
           <div>
             <dt className="text-muted-foreground">Invested</dt>
             <dd>
@@ -272,7 +272,7 @@ function HolderRow({
                     thesisId:
                       latestThesis?.positionId === position.positionId ? latestThesis.thesisId : undefined,
                   }}
-                  className="relative inline-flex items-center rounded-sm underline decoration-border underline-offset-2 hover:text-primary focus-visible:outline-2 focus-visible:outline-foreground/50 focus-visible:outline-offset-2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:top-1/2 pointer-coarse:before:h-11 pointer-coarse:min-w-11"
+                  className="inline-flex items-center rounded-sm underline decoration-border underline-offset-2 hover:text-primary focus-visible:outline-2 focus-visible:outline-foreground/50 focus-visible:outline-offset-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                   aria-label={`Replay ${traderName}'s position`}
                 >
                   {formatCompactUsd(position.investedUsd)}
