@@ -6,6 +6,7 @@ const compactUsd = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
 });
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
+const subscriptDigits = "₀₁₂₃₄₅₆₇₈₉";
 
 export const DASH = "—";
 
@@ -23,19 +24,19 @@ export function formatCompact(n: number | null | undefined) {
   return isNum(n) ? compact.format(n) : DASH;
 }
 
-/** Prices keep ~4 significant digits; tiny memecoin prices use subscript-free zero compression. */
+/** Prices keep ~4 significant digits; tiny prices show leading zeros as a subscript count. */
 export function formatPrice(n: number | null | undefined) {
   if (!isNum(n)) return DASH;
   if (n === 0) return "$0";
   const abs = Math.abs(n);
   if (abs >= 1) return usd.format(n);
   if (abs >= 0.0001) return `$${n.toPrecision(4).replace(/0+$/, "")}`;
-  // Subscript-style notation: $0.0{4}231 = $0.0000231 (four zeros after the decimal point).
   // toExponential rounds first, so 0.000099999 becomes 1.000e-4 rather than keeping an extra zero.
   const [mantissa, exponent] = abs.toExponential(3).split("e");
   const zeros = -Number(exponent) - 1;
+  const zeroCount = String(zeros).replace(/\d/g, (digit) => subscriptDigits.charAt(Number(digit)));
   const digits = mantissa.replace(".", "").replace(/0+$/, "");
-  return `${n < 0 ? "-" : ""}$0.0{${zeros}}${digits}`;
+  return `${n < 0 ? "-" : ""}$0.0${zeroCount}${digits}`;
 }
 
 export function formatPct(n: number | null | undefined, { signed = true } = {}) {
