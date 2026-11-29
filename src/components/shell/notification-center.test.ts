@@ -271,6 +271,24 @@ it("loads the keyless demo inbox with Privy configured and persists reads withou
   }
 });
 
+it("shows the Agele mark for system notifications in the demo inbox", async () => {
+  const rank = {
+    ...follow,
+    actorCount: 0,
+    actors: [],
+    readAt: 1,
+    kind: "leaderboard",
+    target: { window: "7d", rank: 3, previousRank: 6 },
+  } satisfies Notification;
+  demoList.mockResolvedValue({ source: "demo", items: [rank], nextCursor: null });
+  demoUnreadCount.mockResolvedValue({ unreadCount: 0 });
+  setup(demoAuth, undefined, 0, true);
+  fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+  const row = await screen.findByRole("link", { name: /Agele.*leaderboard rank is #3/ });
+  expect(row.querySelector('img[src="/agele-mark.svg"]')).not.toBeNull();
+  expect(screen.queryByText("AG")).toBeNull();
+});
+
 it("authenticates the private socket, refreshes the open inbox, and saves server settings", async () => {
   const sockets: FakeSocket[] = [];
   class FakeSocket {

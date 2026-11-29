@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, Bell } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -92,7 +93,7 @@ function NotificationRow({
   const unread = item.readAt === null;
   const actor = item.actors[0];
   const actorName =
-    actor?.displayName || actor?.handle || (actor?.wallet ? shortAddress(actor.wallet) : "Agele");
+    actor?.displayName || actor?.handle || (actor?.wallet ? shortAddress(actor.wallet) : null);
   const href = notificationHref(item);
   const readOnlyAction = !thesis && !href && unread;
   const rowClass =
@@ -102,12 +103,16 @@ function NotificationRow({
     <>
       <span aria-hidden="true" className={cn("mt-3.5 size-1.5 rounded-full", unread && "bg-primary")} />
       <span aria-hidden="true">
-        <TraderAvatar handle={actorName} avatarUrl={actor?.avatarUrl} />
+        {actorName ? (
+          <TraderAvatar handle={actorName} avatarUrl={actor?.avatarUrl} />
+        ) : (
+          <Image src="/agele-mark.svg" alt="" width={32} height={32} />
+        )}
       </span>
       <span className="flex min-w-0 flex-col gap-1 text-sm">
         {unread && <span className="sr-only">Unread:</span>}
         <span className="wrap-anywhere font-semibold">
-          {actorName}
+          {actorName ?? "Agele"}
           {item.actorCount > 1 && ` + ${item.actorCount - 1}`}
         </span>
         <span className="wrap-anywhere">{notificationAction(item)}</span>
