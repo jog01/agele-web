@@ -14,7 +14,9 @@ export function useTraderProfile(wallet: string, auth: TraderAuth) {
   const query = useQuery(options);
   const [resource, viewer] = options.queryKey;
   const client = useQueryClient();
-  const mintKey = JSON.stringify([...new Set(query.data?.positions.map((p) => p.mint))].sort());
+  const mintKey = JSON.stringify(
+    [...new Set(query.data?.positions.flatMap((p) => (p ? [p.mint] : [])))].sort(),
+  );
 
   useEffect(() => {
     const mints = JSON.parse(mintKey) as string[];
@@ -27,10 +29,7 @@ export function useTraderProfile(wallet: string, auth: TraderAuth) {
       timer = setTimeout(() => {
         timer = undefined;
         void client.invalidateQueries({ queryKey, exact: true }, { cancelRefetch: false });
-        void client.invalidateQueries(
-          { queryKey: ["trader-portfolio", wallet], type: "active" },
-          { cancelRefetch: false },
-        );
+        void client.invalidateQueries({ queryKey: ["trader-portfolio", wallet] }, { cancelRefetch: false });
       }, REFRESH_DELAY_MS);
     };
     const unsubscribe = mints.map((mint) =>
@@ -38,7 +37,7 @@ export function useTraderProfile(wallet: string, auth: TraderAuth) {
         const tick = priceTickSchema.safeParse(data);
         if (!tick.success || tick.data.mint !== mint || tick.data.priceUsd <= 0) return;
         const cached = client.getQueryData<components["schemas"]["TraderProfile"]>(queryKey);
-        const position = cached?.positions.find((p) => p.mint === mint);
+        const position = cached?.positions.find((p) => p?.mint === mint);
         if (position && position.priceUsd !== tick.data.priceUsd) scheduleRefresh();
       }),
     );

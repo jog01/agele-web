@@ -127,10 +127,7 @@ describe("live data hooks", () => {
     };
     const { queryKey } = traderProfileQuery("wallet", auth);
     qc.setQueryData([...queryKey], {
-      positions: [
-        { mint: "a", priceUsd: 1 },
-        { mint: "b", priceUsd: 2 },
-      ],
+      positions: [null, { mint: "a", priceUsd: 1 }, { mint: "b", priceUsd: 2 }],
     });
     const invalidate = vi.spyOn(qc, "invalidateQueries").mockResolvedValue();
     const { unmount } = renderHook(() => useTraderProfile("wallet", auth), { wrapper });
@@ -149,7 +146,7 @@ describe("live data hooks", () => {
     vi.runOnlyPendingTimers();
     expect(invalidate.mock.calls.map(([filters]) => filters)).toEqual([
       { queryKey, exact: true },
-      { queryKey: ["trader-portfolio", "wallet"], type: "active" },
+      { queryKey: ["trader-portfolio", "wallet"] },
     ]);
 
     for (const reconnect of reconnects) reconnect();
