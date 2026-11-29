@@ -42,6 +42,24 @@ describe("AssetAvatar", () => {
     rerender(createElement(AssetAvatar, { imageUrl: "https://example.com/jup.webp" }));
     expect(container.querySelector("img")?.getAttribute("src")).toBe("https://example.com/jup.webp");
   });
+  it.each(["localhost", "127.0.0.1", "[::1]"])(
+    "renders bundled demo logos from the local API (%s)",
+    (host) => {
+      const imageUrl = `http://${host}:4000/demo/logos/${mint}.webp`;
+      const { container } = render(createElement(AssetAvatar, { imageUrl }));
+      expect(container.querySelector("img")?.getAttribute("src")).toBe(imageUrl);
+    },
+  );
+  it.each([
+    `http://example.com/demo/logos/${mint}.webp`,
+    `http://localhost.example.com/demo/logos/${mint}.webp`,
+    `http://user:pass@localhost:4000/demo/logos/${mint}.webp`,
+    "http://localhost:4000/other.webp",
+    "javascript:alert(1)",
+  ])("keeps the fallback for untrusted logo URLs (%s)", (imageUrl) => {
+    const { container } = render(createElement(AssetAvatar, { imageUrl }));
+    expect(container.querySelector("img")).toBeNull();
+  });
   it.each([undefined, "/tokens/sol.webp", "data:image/svg+xml,invalid"])(
     "shows a glyph and never initials without a usable remote logo (%s)",
     (imageUrl) => {
