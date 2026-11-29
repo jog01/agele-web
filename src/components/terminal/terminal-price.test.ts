@@ -82,11 +82,11 @@ it("keeps the header and chart aligned across live trades, cached navigation and
   const { interval } = useTerminalStore.getState();
   for (const market of [token, { ...token, mint: "b", symbol: "B" }]) {
     client.setQueryData(tokenQueries.detail(market.mint).queryKey, market);
-    client.setQueryData(tokenQueries.candles(market.mint, interval).queryKey, [
+    client.setQueryData(tokenQueries.candles(market.mint, interval, "live").queryKey, [
       { time: 0, open: 10, high: 12, low: 9, close: 11, volume: 3 },
     ]);
   }
-  client.setQueryData(tokenQueries.candles("a", "1m").queryKey, [
+  client.setQueryData(tokenQueries.candles("a", "1m", "live").queryKey, [
     { time: 0, open: 10, high: 12, low: 9, close: 11, volume: 3 },
   ]);
   const view = (mint: string) =>

@@ -40,7 +40,8 @@ flowchart LR
 
 Returning to a token or switching its cached interval uses the same close for both views,
 even if the token-detail price already moved. The chart legend still shows historical OHLCV
-when hovering an older candle.
+when hovering an older candle. Position replay uses a separate REST snapshot so live trades
+do not reset its zoom.
 
 ## Client wiring
 

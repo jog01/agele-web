@@ -11,7 +11,7 @@ const EMPTY_CANDLES: Candle[] = [];
 
 export function useLiveCandles(mint: string, interval: Interval) {
   const client = useQueryClient();
-  const snapshot = useQuery(tokenQueries.candles(mint, interval));
+  const snapshot = useQuery(tokenQueries.candles(mint, interval, "live"));
   const seen = useRef({ mint, signatures: new Set<string>() });
   const onTrade = useCallback(
     (trade: Trade) => {
@@ -23,7 +23,7 @@ export function useLiveCandles(mint: string, interval: Interval) {
       if (signatures.size > 500 && oldest !== undefined) signatures.delete(oldest);
 
       for (const cachedInterval of CANDLE_INTERVALS) {
-        const { queryKey } = tokenQueries.candles(mint, cachedInterval);
+        const { queryKey } = tokenQueries.candles(mint, cachedInterval, "live");
         const state = client.getQueryState(queryKey);
         if (!state?.data?.length) continue;
         const candles = foldTrade(state.data, trade, cachedInterval);

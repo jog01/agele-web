@@ -39,7 +39,7 @@ afterEach(() => {
 describe("useLiveCandles", () => {
   it("merges a live trade once without changing the snapshot timestamp", async () => {
     const { client, wrapper } = setup();
-    const key = tokenQueries.candles("a", "1m").queryKey;
+    const key = tokenQueries.candles("a", "1m", "live").queryKey;
     client.setQueryData(key, [candle], { updatedAt: 1 });
     await client.invalidateQueries({ queryKey: key, refetchType: "none" });
     const { result, unmount } = renderHook(() => useLiveCandles("a", "1m"), { wrapper });
@@ -53,9 +53,25 @@ describe("useLiveCandles", () => {
     unmount();
     client.clear();
   });
+
+  it("leaves the replay snapshot unchanged while updating the cached terminal intervals", () => {
+    const { client, wrapper } = setup();
+    const replayKey = tokenQueries.candles("a", "1h").queryKey;
+    const liveKey = tokenQueries.candles("a", "1h", "live").queryKey;
+    const snapshot = [{ ...candle, time: 0 }];
+    client.setQueryData(replayKey, snapshot);
+    client.setQueryData(liveKey, snapshot);
+    const { unmount } = renderHook(() => useLiveCandles("a", "1m"), { wrapper });
+    emit();
+    expect(client.getQueryData(liveKey)?.at(-1)?.close).toBe(15);
+    expect(client.getQueryData(replayKey)).toBe(snapshot);
+    unmount();
+    client.clear();
+  });
+
   it("does not invent candles for pending or empty snapshots", async () => {
     const { client, wrapper } = setup();
-    const key = tokenQueries.candles("a", "1m").queryKey;
+    const key = tokenQueries.candles("a", "1m", "live").queryKey;
     const { result, unmount } = renderHook(() => useLiveCandles("a", "1m"), { wrapper });
     expect(result.current.isPending).toBe(true);
     emit();
