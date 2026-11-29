@@ -442,6 +442,8 @@ describe("holders", () => {
     expect(view.getByText("@alice")).toBeTruthy();
     expect(view.getByText("4h 12m")).toBeTruthy();
     expect(view.getByText("$170.00")).toBeTruthy();
+    expect(view.getByText("$200.00").closest("p")?.textContent).toBe("Wallet value $200.00");
+    expect(view.getByText("$170.00").closest("p")?.textContent).toBe("Position value $170.00");
     expect(view.getByText("+$70.00")).toBeTruthy();
     expect(view.getByText("$45K")).toBeTruthy();
     expect(view.getByTitle("2023-11-14 21:13:20 UTC")).toBeTruthy();

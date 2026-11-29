@@ -159,6 +159,7 @@ export function HoldersPanel({ mint }: { mint: string }) {
                   key={holder.wallet}
                   mint={mint}
                   holder={holder}
+                  scope={query.data.scope}
                   now={now}
                   onOpenThesis={(thesisId) => setThread({ mint, thesisId })}
                 />
@@ -189,15 +190,18 @@ function formatSupplyShare(pct: number) {
 function HolderRow({
   holder,
   mint,
+  scope,
   now,
   onOpenThesis,
 }: {
   holder: TokenHolder;
   mint: string;
+  scope: components["schemas"]["TokenHolders"]["scope"];
   now: number | null;
   onOpenThesis: (thesisId: string) => void;
 }) {
   const { trader, position, latestThesis } = holder;
+  const showPositionValue = scope === "traders" && position != null;
   const traderName =
     trader?.displayName ||
     (trader?.handle ? `@${trader.handle}` : shortAddress(trader?.wallet ?? holder.wallet));
@@ -261,13 +265,22 @@ function HolderRow({
         </div>
         <div className="ml-auto text-right">
           <p>
-            <span className="text-muted-foreground">{position ? "Position value " : "Wallet value "}</span>
-            <span className="tabular font-semibold">{formatUsd(position?.valueUsd ?? holder.valueUsd)}</span>
+            <span className="text-muted-foreground">
+              {showPositionValue ? "Position value " : "Wallet value "}
+            </span>
+            <span className="tabular font-semibold">
+              {formatUsd(showPositionValue ? position.valueUsd : holder.valueUsd)}
+            </span>
           </p>
           <p className="text-muted-foreground">
             <span className="tabular">{formatAmount(holder.amount)}</span> tokens ·{" "}
             <span className="tabular">{formatSupplyShare(holder.pctSupply)}</span> of supply
           </p>
+          {scope === "all" && position && position.valueUsd !== holder.valueUsd && (
+            <p className="text-muted-foreground">
+              Position value <span className="tabular">{formatUsd(position.valueUsd)}</span>
+            </p>
+          )}
         </div>
       </div>
       {position && (
