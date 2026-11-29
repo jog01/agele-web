@@ -25,9 +25,11 @@ export const FEED_USD_FIELDS = [
 export type FeedUsdField = (typeof FEED_USD_FIELDS)[number];
 export type FeedFilters = Partial<Record<FeedUsdField, number>> & { activities: readonly FeedActivity[] };
 
+const TRADE_ACTIVITIES = ["bought", "sold", "closed", "multi-user", "increased"] as const;
+
 export const FEED_PRESETS = [
   { label: "All", activities: FEED_ACTIVITIES.map(([value]) => value) },
-  { label: "Trades", activities: ["bought", "sold", "closed", "multi-user", "increased"] },
+  { label: "Trades", activities: TRADE_ACTIVITIES },
   { label: "Theses", activities: ["thesis"] },
 ] as const;
 
@@ -73,10 +75,18 @@ export function readFeedFilters(scope: FeedScope): FeedFilters {
     const activities = Array.isArray(selected)
       ? FEED_ACTIVITIES.map(([value]) => value).filter((value) => selected.includes(value))
       : [];
+    const isLegacy = !("version" in saved);
     const wasAll =
-      !("version" in saved) &&
+      isLegacy &&
       activities.length === LEGACY_ALL_ACTIVITIES.length &&
       LEGACY_ALL_ACTIVITIES.every((activity) => activities.includes(activity));
+    if (
+      isLegacy &&
+      !activities.includes("increased") &&
+      TRADE_ACTIVITIES.some((type) => activities.includes(type))
+    ) {
+      activities.push("increased");
+    }
     const filters: FeedFilters = {
       activities: activities.length && !wasAll ? activities : DEFAULT_FEED_FILTERS.activities,
     };

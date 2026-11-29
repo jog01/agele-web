@@ -333,6 +333,18 @@ it("keeps saved USD filters and expands a previously saved All activity selectio
   });
 });
 
+it.each([
+  [{ activities: ["bought", "sold", "closed", "multi-user"] }, "bought,sold,closed,multi-user,increased"],
+  [{ activities: ["thesis"] }, "thesis"],
+  [{ activities: ["bought"], version: 2 }, "bought"],
+])("restores saved activities %j as %s", async (saved, types) => {
+  localStorage.setItem("agele:feed-filters:global", JSON.stringify(saved));
+  routeGet({});
+  renderFeed();
+  await screen.findByText("No activity matches these filters.");
+  expect(get.mock.calls.filter(([path]) => path === "/v1/feed").at(-1)?.[1].params.query.types).toBe(types);
+});
+
 it("keeps loaded posts while a cursor page loads and appends the resolved page", async () => {
   const nextReq = deferred();
   let calls = 0;
