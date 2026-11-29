@@ -1,6 +1,6 @@
 # agele-web
 
-Next.js 16 frontend for Agele, a social trading terminal for Solana spot markets. The backend (REST, WebSocket, jobs) lives in [jog01/agele](https://github.com/jog01/agele).
+Next.js 16 frontend for Agele, a social trading terminal for Solana spot markets: a TradingView-style token terminal, a social feed of trades and theses, Pulse launch tracking, leaderboards, trader profiles with position replay, and gasless swaps through the backend. The backend (REST, WebSocket, jobs) lives in [jog01/agele](https://github.com/jog01/agele); production manifests live in [jog01/agele-infra](https://github.com/jog01/agele-infra).
 
 ## Screenshots
 
@@ -50,21 +50,59 @@ Additional views: [desktop feed filters](docs/images/feed-filters.png) · [mobil
 
 </details>
 
+## How it fits
+
+```mermaid
+flowchart LR
+  user([Browser]) --> web
+  subgraph web[agele-web]
+    pages["App Router pages<br/>/trade, /feed, /pulse, /leaderboard, /traders, /portfolio"]
+    query["TanStack Query + openapi-fetch"]
+    rt["Realtime client"]
+    privy["Privy SDK + embedded Solana wallet"]
+    pages --> query & rt & privy
+  end
+  query -->|REST /v1| api["agele api :4000"]
+  rt <-->|/ws topics| ws["agele ws :4001"]
+  privy -->|sign swap| api
+  privy --> rpc["Solana RPC<br/>wallet balances"]
+```
+
+REST snapshots seed each view and WebSocket topics keep them fresh; see [live data](docs/live-data.md) for recovery and demo labelling, and [architecture](docs/architecture.md) for components and routing.
+
+| Route | Page |
+| --- | --- |
+| `/` | Landing page |
+| `/trade/[mint]` | Terminal: markets list, chart, activity tabs, order ticket (`/trade` opens SOL) |
+| `/pulse` | Launch lifecycle: New, Final stretch, Migrated |
+| `/feed` | Social feed of trades, theses and price moves, with filters |
+| `/leaderboard` | Trader and closed-position rankings (`?tab=positions`) |
+| `/traders/[wallet]` | Public trader profile, portfolio history and position replay |
+| `/portfolio` | Signed-in equity, holdings and PnL |
+
 ## Stack
 
-Next.js 16 (App Router, Turbopack, Cache Components), shadcn/ui, Tailwind v4, TradingView `lightweight-charts`, TanStack Query + `openapi-fetch`, Zustand, Privy, Biome, Vitest.
+Next.js 16 (App Router, Turbopack, Cache Components), React 19, shadcn/ui, Tailwind v4, TradingView `lightweight-charts`, TanStack Query + `openapi-fetch`, Zustand, Privy, Biome, Vitest.
 
 ## Run locally
 
-Requires Bun 1.4+ and the backend from jog01/agele with the REST API running on `:4000` and the separate WebSocket gateway on `:4001` (`/ws`).
+Requires Bun 1.4+ and the [backend](https://github.com/jog01/agele#run-locally) running (REST on `:4000`, WebSocket gateway on `:4001/ws`).
 
 ```bash
 bun install
 cp .env.example .env.local
-bun run dev          # http://localhost:3000/trade
+bun run dev          # http://localhost:3000
 ```
 
-Demo labels appear when `/health` reports mock data (or cannot confirm live data), or Privy is unconfigured. Swap submission requires sign-in; trading availability is gated by the API's `trading_disabled` response, not fixture-data mode. Without `NEXT_PUBLIC_PRIVY_APP_ID`, sign-in is unavailable. Set `NEXT_PUBLIC_SOLANA_RPC_URL` to a domain-restricted RPC key (e.g. Helius) for wallet balances; the public mainnet RPC rejects browser token-account queries.
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_API_URL` / `NEXT_PUBLIC_WS_URL` | REST and WebSocket endpoints (absolute, or same-origin paths when proxied) |
+| `DEMO_ASSET_PROXY_URL` | Build-time API origin for serving demo logos and avatars through the web origin |
+| `NEXT_PUBLIC_PRIVY_APP_ID` / `NEXT_PUBLIC_PRIVY_CLIENT_ID` | Sign-in and embedded wallets; without them the app runs signed-out |
+| `NEXT_PUBLIC_SOLANA_CLUSTER` | `mainnet-beta` by default |
+| `NEXT_PUBLIC_SOLANA_RPC_URL` | Browser-safe RPC for wallet balances and signing (a domain-restricted key; the public mainnet RPC rejects token-account queries) |
+
+Demo labels appear when the API's `/health` reports mock market data (or cannot confirm live data) or Privy is unconfigured. Swap confirmation needs sign-in, and the API's `trading_disabled` response gates submission.
 
 ## Documentation
 
@@ -111,6 +149,7 @@ Demo labels appear when `/health` reports mock data (or cannot confirm live data
 **Account and portfolio**
 
 - [Signed-in account menu](docs/images/account-menu.png)
+- Terminal spacing: [desktop](docs/images/terminal-spacing-desktop.png) · [mobile](docs/images/terminal-spacing-mobile.png)
 - [USDC deposit dialog](docs/images/deposit-dialog.png)
 - [Demo portfolio example](docs/images/portfolio-demo.png)
 - [Signed-in portfolio](docs/images/portfolio-signed-in.png)
@@ -127,9 +166,23 @@ Demo labels appear when `/health` reports mock data (or cannot confirm live data
 - [Price chart with live trades](docs/images/chart/price-live-trades.png)
 - [Indexed token traders](docs/images/chart/traders-indexed-local.png)
 - [Empty trades-filter result](docs/images/chart/trades-filter-empty.png)
+- [Holder count in sync: desktop](docs/screenshots/holders/count-sync-desktop.png) · [mobile](docs/screenshots/holders/count-sync-mobile.png)
 - [Holders minimum-size empty state](docs/screenshots/holders/desktop-minimum-size.png)
 - [Holders with thesis previews](docs/screenshots/holders/desktop.png)
 - [Mobile Thesis only filter](docs/screenshots/holders/mobile-thesis-only.png)
+
+**Trader avatars and verified badges**
+
+- Leaderboard avatars: [desktop](docs/screenshots/leaderboard-avatars/desktop-leaderboard.png) · [mobile](docs/screenshots/leaderboard-avatars/mobile-leaderboard.png)
+- Traders to watch avatars: [desktop](docs/screenshots/leaderboard-avatars/desktop-traders-to-watch.png) · [mobile](docs/screenshots/leaderboard-avatars/mobile-traders-to-watch.png)
+- Demo profile image: [desktop](docs/screenshots/trader-avatars/desktop-demo-profile-image.png) · [mobile](docs/screenshots/trader-avatars/mobile-demo-profile-image.png)
+- Demo avatar placeholder: [desktop](docs/screenshots/trader-avatars/desktop-demo-placeholder.png) · [mobile](docs/screenshots/trader-avatars/mobile-demo-placeholder.png)
+- Verified badge in feed: [desktop](docs/screenshots/verified-trader/desktop-feed.png) · [mobile](docs/screenshots/verified-trader/mobile-feed.png)
+- Verified badge in holders: [desktop](docs/screenshots/verified-trader/desktop-holders.png) · [mobile](docs/screenshots/verified-trader/mobile-holders.png)
+- Verified badge in trader rankings: [desktop](docs/screenshots/verified-trader/desktop-leaderboard-traders.png) · [mobile](docs/screenshots/verified-trader/mobile-leaderboard-traders.png)
+- Verified badge in position rankings: [desktop](docs/screenshots/verified-trader/desktop-leaderboard-positions.png) · [mobile](docs/screenshots/verified-trader/mobile-leaderboard-positions.png)
+- Verified badge on profile: [desktop](docs/screenshots/verified-trader/desktop-profile.png) · [mobile](docs/screenshots/verified-trader/mobile-profile.png)
+- Verified badge in search: [desktop](docs/screenshots/verified-trader/desktop-search.png) · [mobile](docs/screenshots/verified-trader/mobile-search.png)
 
 **Feed and watchlist**
 
