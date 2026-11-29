@@ -36,6 +36,14 @@ The screenshots below use the backend's seeded demo identities.
 | Trader leaderboard | [Desktop](screenshots/verified-trader/desktop-leaderboard-traders.png) | [Mobile](screenshots/verified-trader/mobile-leaderboard-traders.png) |
 | Positions leaderboard | [Desktop](screenshots/verified-trader/desktop-leaderboard-positions.png) | [Mobile](screenshots/verified-trader/mobile-leaderboard-positions.png) |
 
+## Trader avatars
+
+Trader avatars use the API's `avatarUrl` when provided. If a registered trader has no picture or the image cannot load, the shared circular fallback shows initials from the display name or handle. Demo traders and identities without a name or handle use a neutral silhouette if the photo is unavailable; legacy DiceBear URLs are not loaded.
+
+The trader leaderboard endpoint (`GET /v1/leaderboard`) does not yet return `entries[].avatarUrl`, so trader rankings, Top Traders, and the feed's trader watch use the shared fallback. The positions leaderboard already returns `entries[].trader.avatarUrl`. Demo photo coverage depends on the backend replacing its DiceBear seed URLs with real images and exposing those URLs in the leaderboard response.
+
+The demo-only leaderboard shows the neutral placeholder on [desktop](screenshots/trader-avatars/desktop-demo-placeholder.png) and [mobile](screenshots/trader-avatars/mobile-demo-placeholder.png). The local demo has no real trader photos or non-demo users to show; the shared avatar tests cover the photo, initials, and failed-image states.
+
 ## Read & Mutation Flow
 
 ```mermaid

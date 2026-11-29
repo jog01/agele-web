@@ -237,7 +237,13 @@ function ThesisPanelBody({ mint }: { mint: string }) {
               )}
             >
               <div className="flex items-start gap-2.5">
-                <TraderAvatar handle={c.handle} avatarUrl={c.avatarUrl} size="sm" className="mt-0.5" />
+                <TraderAvatar
+                  handle={c.handle}
+                  avatarUrl={c.avatarUrl}
+                  isDemo={c.source === "demo"}
+                  size="sm"
+                  className="mt-0.5"
+                />
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex flex-wrap items-center gap-1.5 text-xs">
                     {c.wallet ? (

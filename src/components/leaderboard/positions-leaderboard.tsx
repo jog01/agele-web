@@ -127,6 +127,7 @@ function PositionRow({
             handle={trader.handle}
             displayName={trader.displayName}
             avatarUrl={trader.avatarUrl}
+            isDemo={entry.source === "demo"}
             size="sm"
             className="size-8"
           />

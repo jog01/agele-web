@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { ChevronRight, Search, UserRound } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { AssetAvatar } from "@/components/common/asset-avatar";
@@ -89,15 +89,13 @@ function TraderSummary({ trader }: { trader: SearchTrader }) {
   const { avatarUrl, displayName, handle, verified, wallet, source } = trader;
   return (
     <>
-      <span aria-hidden>
-        {avatarUrl ? (
-          <TraderAvatar avatarUrl={avatarUrl} displayName={displayName} handle={handle} className="size-9" />
-        ) : (
-          <span className="grid size-9 place-items-center rounded-full bg-secondary text-muted-foreground">
-            <UserRound className="size-4" />
-          </span>
-        )}
-      </span>
+      <TraderAvatar
+        avatarUrl={avatarUrl}
+        displayName={displayName}
+        handle={handle}
+        isDemo={source === "demo"}
+        className="size-9"
+      />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="flex min-w-0 items-center gap-1 font-medium">

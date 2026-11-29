@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { TraderLink } from "@/components/common/trader-link";
+import { TraderAvatar } from "@/components/social/trader-avatar";
 import { useLeaderboard } from "@/lib/api/queries";
 import { formatCompactUsd } from "@/lib/format";
 import { TableSkeleton } from "./panel-skeleton";
@@ -34,9 +35,7 @@ export function TopTraders() {
       <ul className="divide-y divide-border/50">
         {data?.entries.slice(0, 4).map((e) => (
           <li key={e.wallet} className="flex min-h-9 items-center gap-2">
-            <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary font-semibold text-[10px] text-muted-foreground">
-              {e.handle.slice(0, 2).toUpperCase()}
-            </span>
+            <TraderAvatar handle={e.handle} isDemo={e.source === "demo"} size="sm" />
             <TraderLink
               wallet={e.wallet}
               handle={e.handle}

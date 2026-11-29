@@ -196,9 +196,10 @@ function HolderRow({
   const identity = trader && (
     <>
       <TraderAvatar
-        handle={trader.handle ?? traderName}
+        handle={trader.handle}
         displayName={trader.displayName}
         avatarUrl={trader.avatarUrl}
+        isDemo={trader.source === "demo"}
         size="sm"
       />
       <span className="min-w-0">
