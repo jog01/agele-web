@@ -12,16 +12,15 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { Settings2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useLiveCandles } from "@/hooks/use-live-candles";
+import type { useLiveCandles } from "@/hooks/use-live-candles";
 import { useMarketDataMode } from "@/hooks/use-market-data-source";
 import { useNow } from "@/hooks/use-now";
 import { useSwapOverlay } from "@/hooks/use-swap-overlay";
 import type { Candle, Interval } from "@/lib/api/client";
-import { useToken } from "@/lib/api/queries";
-import { marketCapCandle, movingAverage, tokenSupply } from "@/lib/candles";
+import { marketCapCandle, movingAverage } from "@/lib/candles";
 import { chartPalette } from "@/lib/chart-palette";
 import { formatCompactUsd, formatPct, formatPrice } from "@/lib/format";
 import { useTerminalStore } from "@/stores/terminal";
@@ -52,13 +51,17 @@ const toVol = (c: Candle, palette: ReturnType<typeof chartPalette>) => ({
 export function PriceChart({
   mint,
   symbol,
-  onLivePrice,
+  interval,
+  series,
+  supply,
 }: {
   mint: string;
   symbol: string;
-  onLivePrice?: (p: number) => void;
+  interval: Interval;
+  series: Pick<ReturnType<typeof useLiveCandles>, "data" | "isPending" | "isError" | "snapshotKey">;
+  supply: number | null;
 }) {
-  const { interval, setInterval, chartMode, setChartMode } = useTerminalStore();
+  const { setInterval, chartMode, setChartMode } = useTerminalStore();
   const { demoMode } = useMarketDataMode();
   const { chartStyle, scaleMode, range, ma7, ma25, setChartOptions } = useTerminalStore();
   const now = useNow();
@@ -68,15 +71,10 @@ export function PriceChart({
   const volumeSeries = useRef<ISeriesApi<"Histogram"> | null>(null);
   const lineSeries = useRef<ISeriesApi<"Line"> | null>(null);
   const averages = useRef<ISeriesApi<"Line">[]>([]);
-  const last = useRef<Candle | null>(null);
-  const bars = useRef<Candle[]>([]);
-  const hovered = useRef<number | null>(null);
   const fitted = useRef("");
-  const [legend, setLegend] = useState<Candle | null>(null);
+  const [hoveredTime, setHoveredTime] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const { data: rawCandles, isPending, isError, snapshotKey } = useLiveCandles(mint, interval, onLivePrice);
-  const { data: token } = useToken(mint);
-  const supply = tokenSupply(token);
+  const { data: rawCandles, isPending, isError, snapshotKey } = series;
   const candles = useMemo(
     () =>
       chartMode === "price"
@@ -86,9 +84,10 @@ export function PriceChart({
           : rawCandles.map((c) => marketCapCandle(c, supply)),
     [rawCandles, chartMode, supply],
   );
+  const legend = (hoveredTime !== null && candles.find((bar) => bar.time === hoveredTime)) || candles.at(-1);
   const format = chartMode === "mcap" ? formatCompactUsd : formatPrice;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = container.current;
     if (!el) return;
     const colors = chartPalette(el);
@@ -133,8 +132,7 @@ export function PriceChart({
     ];
     volumeSeries.current.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
     c.subscribeCrosshairMove((param) => {
-      hovered.current = typeof param.time === "number" ? param.time : null;
-      setLegend(bars.current.find((bar) => bar.time === hovered.current) ?? last.current);
+      setHoveredTime(typeof param.time === "number" ? param.time : null);
     });
     chart.current = c;
     return () => {
@@ -147,7 +145,7 @@ export function PriceChart({
     };
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!candleSeries.current || !volumeSeries.current) return;
     candleSeries.current.applyOptions({
       priceFormat:
@@ -187,9 +185,6 @@ export function PriceChart({
       const colors = chartPalette(container.current);
       volumeSeries.current.setData(candles.map((candle) => toVol(candle, colors)));
     }
-    bars.current = candles;
-    last.current = candles.at(-1) ?? null;
-    setLegend(candles.find((bar) => bar.time === hovered.current) ?? last.current);
     const fitKey = `${snapshotKey}:${range}`;
     if (candles.length && fitted.current !== fitKey) {
       if (range === "All") chart.current?.timeScale().fitContent();

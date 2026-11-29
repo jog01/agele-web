@@ -7,7 +7,9 @@ import { tokenQueries } from "@/lib/api/queries";
 import { foldTrade } from "@/lib/candles";
 import { useLiveTrades } from "./use-live-trades";
 
-export function useLiveCandles(mint: string, interval: Interval, onLivePrice?: (price: number) => void) {
+const EMPTY_CANDLES: Candle[] = [];
+
+export function useLiveCandles(mint: string, interval: Interval) {
   const snapshot = useQuery(tokenQueries.candles(mint, interval));
   const [live, setLive] = useState<{ key: string; candles: Candle[]; signatures: string[] }>({
     key: "",
@@ -17,14 +19,13 @@ export function useLiveCandles(mint: string, interval: Interval, onLivePrice?: (
   const key = `${mint}:${interval}:${snapshot.dataUpdatedAt}`;
   const onTrade = useCallback(
     (trade: Trade) => {
-      onLivePrice?.(trade.priceUsd);
       setLive((previous) => {
         const signatures = previous.key === key ? previous.signatures : [];
         if (signatures.includes(trade.signature)) return previous;
         return {
           key,
           candles: foldTrade(
-            previous.key === key ? previous.candles : (snapshot.data ?? []),
+            previous.key === key ? previous.candles : (snapshot.data ?? EMPTY_CANDLES),
             trade,
             interval,
           ),
@@ -32,9 +33,9 @@ export function useLiveCandles(mint: string, interval: Interval, onLivePrice?: (
         };
       });
     },
-    [key, onLivePrice, snapshot.data, interval],
+    [key, snapshot.data, interval],
   );
   useLiveTrades(mint, onTrade);
-  const data = live.key === key ? live.candles : (snapshot.data ?? []);
+  const data = live.key === key ? live.candles : (snapshot.data ?? EMPTY_CANDLES);
   return { ...snapshot, data, snapshotKey: key };
 }

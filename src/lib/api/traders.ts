@@ -4,7 +4,7 @@ import { ApiError, api, unwrap } from "./client";
 import { leaderboardDataSource } from "./leaderboard";
 import { socialHeaders, socialViewer } from "./social";
 
-type TraderAuth = Pick<
+export type TraderAuth = Pick<
   AuthState,
   "ready" | "authenticated" | "walletAddress" | "userLabel" | "getAccessToken"
 >;
@@ -48,7 +48,7 @@ export function positionTransactionsQuery(
 
 export function traderProfileQuery(wallet: string, auth: TraderAuth) {
   return queryOptions({
-    queryKey: ["trader", socialViewer(auth), wallet],
+    queryKey: ["trader", socialViewer(auth), wallet] as const,
     enabled: auth.ready,
     retry,
     queryFn: async ({ signal }) => {

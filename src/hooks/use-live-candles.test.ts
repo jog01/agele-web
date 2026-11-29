@@ -38,14 +38,12 @@ afterEach(() => {
 });
 
 describe("useLiveCandles", () => {
-  it("merges live trades once and reports live prices", () => {
+  it("merges live trades once", () => {
     mocks.query.mockReturnValue(snapshot([candle]));
-    const onPrice = vi.fn();
-    const { result } = renderHook(() => useLiveCandles("a", "1m", onPrice));
+    const { result } = renderHook(() => useLiveCandles("a", "1m"));
     emit();
     emit();
     expect(result.current.data[0]).toEqual({ ...candle, high: 15, close: 15, volume: 120 });
-    expect(onPrice).toHaveBeenCalledWith(15);
   });
   it("discards merged state on fresh snapshots, mint and interval changes", () => {
     mocks.query.mockReturnValue(snapshot([candle]));

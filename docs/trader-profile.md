@@ -42,6 +42,9 @@ sequenceDiagram
   UI->>Q: traderProfileQuery(wallet)
   Q->>API: GET /v1/traders/{wallet}
   API-->>UI: profile, positions, topTrades, mostLikedThesis
+  UI->>API: WS subscribe token:&lt;mint&gt;:price for open positions
+  API-->>UI: PriceTick (mint, priceUsd, marketCapUsd, time)
+  UI->>Q: Changed price or reconnect → coalesced profile and active history refresh
   UI->>Q: traderPortfolioHistoryQuery(wallet, 7d)
   Q->>API: GET /portfolio/history?range=7d
   API-->>UI: points, changeUsd, changePct
@@ -52,3 +55,4 @@ sequenceDiagram
 ```
 
 Range, filter and size each have their own query key, so switching back to a view already loaded is instant.
+Price ticks trigger a refetch rather than calculating PnL locally. The API remains the source of truth for valuations.

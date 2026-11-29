@@ -3,9 +3,11 @@
 import { type CSSProperties, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useLiveTokenPrice } from "@/hooks/use-live-token-price";
+import { useLiveCandles } from "@/hooks/use-live-candles";
 import { useToken } from "@/lib/api/queries";
+import { tokenSupply } from "@/lib/candles";
 import { cn } from "@/lib/utils";
+import { useTerminalStore } from "@/stores/terminal";
 import { ActivityPanel } from "./activity-panel";
 import { AssetSummary } from "./asset-summary";
 import { MarketExplorer } from "./market-explorer";
@@ -24,8 +26,12 @@ import "./terminal.css";
 
 export function Terminal({ mint }: { mint: string }) {
   const { data: token, isError } = useToken(mint);
-  const livePrice = useLiveTokenPrice(mint, token);
-  const price = livePrice ?? token?.priceUsd ?? null;
+  const interval = useTerminalStore((state) => state.interval);
+  const series = useLiveCandles(mint, interval);
+  const close = series.data.at(-1)?.close;
+  const price = close ?? token?.priceUsd ?? null;
+  const supply = tokenSupply(token);
+  const marketCap = close !== undefined && supply !== null ? close * supply : token?.marketCapUsd;
   const [sheetSide, setSheetSide] = useState<Side | null>(null);
   const [explorerCollapsed, setExplorerCollapsed] = useState(false);
   const id = useId();
@@ -82,14 +88,20 @@ export function Terminal({ mint }: { mint: string }) {
         className="hidden lg:block"
       />
       <div className="terminal-center flex min-h-0 min-w-0 flex-col gap-1">
-        <AssetSummary token={token} livePrice={livePrice} />
+        <AssetSummary token={token} price={price} marketCap={marketCap} />
         <div ref={center.ref} className="flex min-h-0 flex-1 flex-col">
           <div
             id={`${id}-chart`}
             className="terminal-chart flex h-[360px] min-h-0 shrink-0 flex-col"
             style={{ "--panel-height": `${chart}px` } as CSSProperties}
           >
-            <PriceChart mint={mint} symbol={token?.symbol ?? ""} />
+            <PriceChart
+              mint={mint}
+              symbol={token?.symbol ?? ""}
+              interval={interval}
+              series={series}
+              supply={supply}
+            />
           </div>
           <PanelResizer
             label="Resize chart and activity"

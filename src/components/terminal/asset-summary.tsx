@@ -18,7 +18,15 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
   );
 }
 
-export function AssetSummary({ token, livePrice }: { token: Token | undefined; livePrice: number | null }) {
+export function AssetSummary({
+  token,
+  price,
+  marketCap,
+}: {
+  token: Token | undefined;
+  price: number | null;
+  marketCap: number | undefined;
+}) {
   if (!token)
     return (
       <div
@@ -32,7 +40,6 @@ export function AssetSummary({ token, livePrice }: { token: Token | undefined; l
         <Skeleton className="ml-auto h-7 w-1/2 motion-reduce:animate-none" />
       </div>
     );
-  const price = livePrice ?? token.priceUsd;
   return (
     <section
       aria-label={`${token.symbol} summary`}
@@ -68,7 +75,7 @@ export function AssetSummary({ token, livePrice }: { token: Token | undefined; l
         </div>
       </div>
       <dl className="grid grid-cols-4 divide-x divide-border/60 border-t border-border/60 xl:shrink-0 xl:border-t-0 xl:border-l">
-        <Stat label="Market cap" value={formatCompactUsd(token.marketCapUsd)} />
+        <Stat label="Market cap" value={formatCompactUsd(marketCap)} />
         <Stat label="24h volume" value={formatCompactUsd(token.volume24hUsd)} />
         <Stat label="Liquidity" value={formatCompactUsd(token.liquidityUsd)} />
         <Stat label="Holders" value={formatCompact(token.holders)} />
