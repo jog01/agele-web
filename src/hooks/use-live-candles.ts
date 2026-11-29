@@ -9,9 +9,12 @@ import { useLiveTrades } from "./use-live-trades";
 
 const EMPTY_CANDLES: Candle[] = [];
 
-export function useLiveCandles(mint: string, interval: Interval) {
+export function useLiveCandles(mint: string, interval: Interval, enabled = true) {
   const client = useQueryClient();
-  const snapshot = useQuery(tokenQueries.candles(mint, interval, "live"));
+  const snapshot = useQuery({
+    ...tokenQueries.candles(mint, interval, "live"),
+    ...(!enabled && { enabled: false }),
+  });
   const seen = useRef({ mint, signatures: new Set<string>() });
   const onTrade = useCallback(
     (trade: Trade) => {
@@ -40,7 +43,8 @@ export function useLiveCandles(mint: string, interval: Interval) {
   useLiveTrades(mint, onTrade);
   return {
     ...snapshot,
-    data: snapshot.data ?? EMPTY_CANDLES,
+    data: enabled ? (snapshot.data ?? EMPTY_CANDLES) : EMPTY_CANDLES,
+    isPending: !enabled || snapshot.isPending,
     snapshotKey: `${mint}:${interval}:${snapshot.dataUpdatedAt}`,
   };
 }
