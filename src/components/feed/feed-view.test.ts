@@ -335,6 +335,8 @@ it("keeps saved USD filters and expands a previously saved All activity selectio
 
 it.each([
   [{ activities: ["bought", "sold", "closed", "multi-user"] }, "bought,sold,closed,multi-user,increased"],
+  [{ activities: ["sold"] }, "sold"],
+  [{ activities: ["bought"] }, "bought,increased"],
   [{ activities: ["thesis"] }, "thesis"],
   [{ activities: ["bought"], version: 2 }, "bought"],
 ])("restores saved activities %j as %s", async (saved, types) => {

@@ -92,11 +92,7 @@ export function readFeedFilters(scope: FeedScope): FeedFilters {
       isLegacy &&
       activities.length === LEGACY_ALL_ACTIVITIES.length &&
       LEGACY_ALL_ACTIVITIES.every((activity) => activities.includes(activity));
-    if (
-      isLegacy &&
-      !activities.includes("increased") &&
-      TRADE_ACTIVITIES.some((type) => activities.includes(type))
-    ) {
+    if (isLegacy && activities.includes("bought") && !activities.includes("increased")) {
       activities.push("increased");
     }
     const filters: FeedFilters = {
