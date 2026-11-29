@@ -1,37 +1,7 @@
-/* Snapshot transitions avoid redrawing the live canvas on every animation frame. */
+/* Keep sidebar transitions on a dedicated compositor layer so live charts resize once per toggle. */
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  :root.terminal-layout-motion .terminal-markets {
-    view-transition-name: terminal-markets;
-  }
-  :root.terminal-layout-motion .terminal-center {
-    view-transition-name: terminal-center;
-  }
-  :root.terminal-layout-motion .terminal-rail {
-    view-transition-name: terminal-rail;
-  }
-  :root.terminal-layout-motion::view-transition {
-    pointer-events: none;
-  }
-  :root.terminal-layout-motion::view-transition-old(root) {
-    animation: none;
-    opacity: 0;
-  }
-  :root.terminal-layout-motion::view-transition-new(root) {
-    animation: none;
-  }
-  :root.terminal-layout-motion::view-transition-group(terminal-markets),
-  :root.terminal-layout-motion::view-transition-group(terminal-center),
-  :root.terminal-layout-motion::view-transition-group(terminal-rail) {
-    animation-duration: 220ms;
-    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
-  }
-  :root.terminal-layout-motion::view-transition-old(terminal-markets),
-  :root.terminal-layout-motion::view-transition-new(terminal-markets),
-  :root.terminal-layout-motion::view-transition-old(terminal-center),
-  :root.terminal-layout-motion::view-transition-new(terminal-center),
-  :root.terminal-layout-motion::view-transition-old(terminal-rail),
-  :root.terminal-layout-motion::view-transition-new(terminal-rail) {
-    animation-duration: 220ms;
-    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  .terminal-markets {
+    contain: layout paint;
+    will-change: transform, opacity;
   }
 }

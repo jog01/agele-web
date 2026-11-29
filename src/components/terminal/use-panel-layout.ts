@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const LEGACY_STORAGE_KEY = "agele-panel-layout-v1";
 const STORAGE_KEY = "agele-panel-layout-v2";
@@ -91,16 +91,24 @@ export function usePanelLayout() {
   return { layout, update };
 }
 
-export function usePanelSize() {
+export function usePanelSize(axis: "both" | "width" | "height" = "both") {
   const [element, ref] = useState<HTMLElement | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
+  const latest = useRef(size);
   useEffect(() => {
     if (!element) return;
     const observer = new ResizeObserver(([entry]) => {
-      setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+      const { width, height } = entry.contentRect;
+      const previous = latest.current;
+      const sameWidth = axis === "height" || previous.width === width;
+      const sameHeight = axis === "width" || previous.height === height;
+      if (sameWidth && sameHeight) return;
+      const next = { width, height };
+      latest.current = next;
+      setSize(next);
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [element]);
+  }, [element, axis]);
   return { ref, ...size };
 }
