@@ -155,6 +155,7 @@
 @media (min-width: 768px) {
   .terminal-workspace {
     grid-template-columns: minmax(0, 1fr) var(--terminal-gap) var(--ticket-width);
+    min-height: var(--terminal-min-height);
     padding-bottom: var(--terminal-gap);
   }
   .terminal-chart {

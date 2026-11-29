@@ -6,11 +6,17 @@ const LEGACY_STORAGE_KEY = "agele-panel-layout-v1";
 const STORAGE_KEY = "agele-panel-layout-v2";
 const LEGACY_DEFAULTS = { markets: 248, ticket: 304, chart: 0.68, order: 0.66 };
 export const PANEL_GAP = 12;
+export const CHART_MIN_HEIGHT = 220;
+export const ACTIVITY_MIN_HEIGHT = 160;
 export const DEFAULT_LAYOUT = { markets: 240, ticket: 320, chart: 480 / 702, order: 456 / 780 };
 type Layout = typeof DEFAULT_LAYOUT;
 
 export function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), Math.max(min, max));
+}
+
+export function terminalMinimumHeight(summaryHeight: number) {
+  return Math.max(480, summaryHeight + CHART_MIN_HEIGHT + ACTIVITY_MIN_HEIGHT + 4 * PANEL_GAP);
 }
 
 const DESKTOP_QUERY = "(min-width: 1024px)";

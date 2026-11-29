@@ -13,10 +13,13 @@ import { MarketContext, OrderTicket } from "./order-ticket";
 import { PanelResizer } from "./panel-resizer";
 import { PriceChart } from "./price-chart";
 import {
+  ACTIVITY_MIN_HEIGHT,
+  CHART_MIN_HEIGHT,
   clamp,
   DEFAULT_LAYOUT,
   PANEL_GAP,
   panelWidths,
+  terminalMinimumHeight,
   useDesktopTerminal,
   usePanelLayout,
   usePanelSize,
@@ -36,6 +39,7 @@ export function Terminal({ mint }: { mint: string }) {
   const id = useId();
   const { layout, update } = usePanelLayout();
   const workspace = usePanelSize();
+  const summary = usePanelSize();
   const center = usePanelSize();
   const rail = usePanelSize();
   const desktop = useDesktopTerminal();
@@ -47,8 +51,8 @@ export function Terminal({ mint }: { mint: string }) {
   );
   const centerSpace = center.height - PANEL_GAP;
   const railSpace = rail.height - PANEL_GAP;
-  const chartMax = Math.max(220, centerSpace - 160);
-  const chart = clamp(Math.round(centerSpace * layout.chart), 220, chartMax);
+  const chartMax = Math.max(CHART_MIN_HEIGHT, centerSpace - ACTIVITY_MIN_HEIGHT);
+  const chart = clamp(Math.round(centerSpace * layout.chart), CHART_MIN_HEIGHT, chartMax);
   const orderMax = Math.max(230, railSpace - 100);
   const order = clamp(Math.round(railSpace * layout.order), 230, orderMax);
 
@@ -62,11 +66,12 @@ export function Terminal({ mint }: { mint: string }) {
 
   return (
     <div
-      className="terminal-workspace grid min-h-0 min-w-0 grid-cols-1 md:h-full md:min-h-[480px]"
+      className="terminal-workspace grid min-h-0 min-w-0 grid-cols-1 md:h-full"
       ref={workspace.ref}
       style={
         {
           "--terminal-gap": `${PANEL_GAP}px`,
+          "--terminal-min-height": `${terminalMinimumHeight(summary.height)}px`,
           "--markets-width": `${markets}px`,
           "--ticket-width": `${ticket}px`,
         } as CSSProperties
@@ -94,7 +99,9 @@ export function Terminal({ mint }: { mint: string }) {
       />
       <div className="terminal-center flex min-h-0 min-w-0 flex-col">
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-          <AssetSummary token={token} price={price} marketCap={marketCap} />
+          <div className="shrink-0" ref={summary.ref}>
+            <AssetSummary token={token} price={price} marketCap={marketCap} />
+          </div>
           <SheetContent side="bottom" className="terminal-sheet max-h-[90dvh] overflow-auto">
             <SheetHeader>
               <SheetTitle>Trade {token?.symbol}</SheetTitle>
@@ -124,7 +131,7 @@ export function Terminal({ mint }: { mint: string }) {
             controls={`${id}-chart ${id}-activity`}
             orientation="horizontal"
             value={chart}
-            min={220}
+            min={CHART_MIN_HEIGHT}
             max={chartMax}
             onChange={(height) => update({ chart: height / Math.max(1, centerSpace) })}
             onReset={() => update({ chart: DEFAULT_LAYOUT.chart })}

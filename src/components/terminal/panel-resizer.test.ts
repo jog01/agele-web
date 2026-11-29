@@ -3,7 +3,16 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { PanelResizer } from "./panel-resizer";
-import { clamp, DEFAULT_LAYOUT, PANEL_GAP, panelWidths, parseLayout } from "./use-panel-layout";
+import {
+  ACTIVITY_MIN_HEIGHT,
+  CHART_MIN_HEIGHT,
+  clamp,
+  DEFAULT_LAYOUT,
+  PANEL_GAP,
+  panelWidths,
+  parseLayout,
+  terminalMinimumHeight,
+} from "./use-panel-layout";
 
 afterEach(cleanup);
 
@@ -31,6 +40,11 @@ it.each([480, 960, 2400])("round-trips height limits for a %ipx panel", (height)
     const order = pixels / space;
     expect(parseLayout(JSON.stringify({ order })).order).toBe(order);
   }
+});
+
+it.each([66, 167])("keeps both center panels usable below a %ipx summary", (summary) => {
+  const content = terminalMinimumHeight(summary) - summary - 4 * PANEL_GAP;
+  expect(content - CHART_MIN_HEIGHT).toBeGreaterThanOrEqual(ACTIVITY_MIN_HEIGHT);
 });
 
 it.each([1016, 1024, 1272, 1432, 1899])("reserves center space in a %ipx desktop workspace", (width) => {
