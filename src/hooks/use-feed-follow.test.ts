@@ -95,6 +95,7 @@ function board(isFollowing: boolean): LeaderboardPage & { dataSource: "demo" } {
       {
         wallet: "writer",
         handle: "Writer",
+        avatarUrl: null,
         verified: false,
         rank: 1,
         pnlUsd: 1,
