@@ -255,18 +255,45 @@ export function NotificationCenter() {
   const [panel, setPanel] = useState<Panel>("inbox");
   const loginOnClose = useRef(false);
   const notifications = useNotifications(open);
-  const { auth, enabled, list, count, markRead } = notifications;
+  const { auth, enabled, demo, checkingDemo, demoReadIds, markDemoRead, list, count, markRead } =
+    notifications;
   const now = useNow(30_000);
   const source = list.data?.pages[0]?.source;
-  const items = [
-    ...new Map(list.data?.pages.flatMap((page) => page.items.map((item) => [item.id, item]))).values(),
+  const serverItems = [
+    ...new Map(list.data?.pages.flatMap((page) => page?.items.map((item) => [item.id, item]) ?? [])).values(),
   ];
-  const unread = count.data?.unreadCount ?? 0;
+  const items = demo
+    ? serverItems.map((item) =>
+        item.readAt === null && demoReadIds.has(item.id) ? { ...item, readAt: item.createdAt } : item,
+      )
+    : serverItems;
+  const unread =
+    demo && source === "demo"
+      ? items.filter((item) => item.readAt === null).length
+      : demo && demoReadIds.size > 0
+        ? 0
+        : (count.data?.unreadCount ?? 0);
   const hasUnread = unread > 0 || items.some((item) => item.readAt === null);
 
   function changeOpen(nextOpen: boolean) {
     setOpen(nextOpen);
     if (!nextOpen) setPanel("inbox");
+  }
+
+  function markOpened(id: string | null) {
+    if (demo) {
+      markDemoRead(id === null ? items.filter((item) => item.readAt === null).map((item) => item.id) : [id]);
+    } else if (auth.authenticated) {
+      void markRead
+        .mutateAsync(id)
+        .catch(() =>
+          toast.error(
+            id === null
+              ? "Couldn’t mark all notifications as read."
+              : "Couldn’t mark the notification as read.",
+          ),
+        );
+    }
   }
 
   return (
@@ -329,7 +356,7 @@ export function NotificationCenter() {
             <ThesisThreadBody thread={panel} focusPostId={panel.postId} embedded />
           ) : panel === "settings" && auth.authenticated ? (
             <NotificationSettings notifications={notifications} />
-          ) : !auth.ready || (enabled && (list.isPending || now === null)) ? (
+          ) : !auth.ready || checkingDemo || (enabled && (list.isPending || now === null)) ? (
             <NotificationSkeleton />
           ) : !enabled ? (
             <div className="space-y-3 py-8 text-center text-muted-foreground text-sm">
@@ -366,11 +393,7 @@ export function NotificationCenter() {
                     variant="ghost"
                     className="min-h-10 text-xs pointer-coarse:min-h-11"
                     disabled={markRead.isPending}
-                    onClick={() =>
-                      void markRead
-                        .mutateAsync(null)
-                        .catch(() => toast.error("Couldn’t mark all notifications as read."))
-                    }
+                    onClick={() => markOpened(null)}
                   >
                     Mark all as read
                   </Button>
@@ -399,11 +422,7 @@ export function NotificationCenter() {
                             close={() => changeOpen(false)}
                             openThesis={setPanel}
                             markOpened={() => {
-                              if (auth.authenticated && item.readAt === null) {
-                                void markRead
-                                  .mutateAsync(item.id)
-                                  .catch(() => toast.error("Couldn’t mark the notification as read."));
-                              }
+                              if (item.readAt === null) markOpened(item.id);
                             }}
                           />
                         ))}

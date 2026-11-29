@@ -4,7 +4,7 @@ Next.js 16 frontend for Agele, a social trading terminal for Solana spot markets
 
 ## Screenshots
 
-Captured against the local demo backend, which replays recorded market history for SOL and other seeded tokens alongside simulated launches and fictional trader activity. These are not live trading results. Portfolio and the notification drawer show the signed-out states.
+Captured against the local demo backend, which replays recorded market history for SOL and other seeded tokens alongside simulated launches and fictional trader activity. These are not live trading results. Portfolio shows the signed-out state, and the notification drawer shows the seeded demo inbox without signing in.
 
 | Landing | Trading terminal |
 | --- | --- |
@@ -28,7 +28,7 @@ Captured against the local demo backend, which replays recorded market history f
 
 | Token holders | Notifications |
 | --- | --- |
-| [![Token holders with thesis previews](docs/images/holders.png)](docs/images/holders.png) | [![Signed-out notification drawer](docs/images/notification-center-guest-desktop.png)](docs/images/notification-center-guest-desktop.png) |
+| [![Token holders with thesis previews](docs/images/holders.png)](docs/images/holders.png) | [![Seeded demo notification inbox](docs/images/notification-center-guest-desktop.png)](docs/images/notification-center-guest-desktop.png) |
 
 Additional views: [desktop feed filters](docs/images/feed-filters.png) · [mobile feed filters](docs/images/feed-filters-mobile.png) · [mobile buy ticket](docs/images/mobile-buy.png).
 
@@ -46,7 +46,7 @@ Additional views: [desktop feed filters](docs/images/feed-filters.png) · [mobil
 - [Search](docs/images/search-mobile.png) — Global search with token and trader results.
 - [Position replay](docs/images/position-replay-mobile.png) — Position replay chart and performance.
 - [Token holders](docs/images/holders-mobile.png) — Token holders with thesis previews.
-- [Notifications](docs/images/notification-center-guest-mobile.png) — Signed-out notification drawer.
+- [Notifications](docs/images/notification-center-guest-mobile.png) — Seeded demo notification inbox.
 
 </details>
 
