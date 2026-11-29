@@ -40,7 +40,13 @@ const minimumHolderSizes = [
 
 type TokenHolder = components["schemas"]["TokenHolders"]["holders"][number];
 
-export function HoldersPanel({ mint }: { mint: string }) {
+export function HoldersPanel({
+  mint,
+  marketHolderCount,
+}: {
+  mint: string;
+  marketHolderCount: number | undefined;
+}) {
   const auth = useAuth();
   const viewer = auth.authenticated ? auth.walletAddress : null;
   const [thesisOnly, setThesisOnly] = useState(false);
@@ -124,11 +130,11 @@ export function HoldersPanel({ mint }: { mint: string }) {
       ) : (
         <>
           <div className="flex flex-wrap gap-x-5 gap-y-1 px-3 text-muted-foreground">
-            {(query.data.scope !== "traders" || query.data.totalHolders > 0) && (
+            {marketHolderCount !== undefined && (query.data.scope !== "traders" || marketHolderCount > 0) && (
               <p>
                 Market holders{" "}
                 <span className="tabular font-medium text-foreground">
-                  {formatCompact(query.data.totalHolders)}
+                  {formatCompact(marketHolderCount)}
                 </span>
               </p>
             )}

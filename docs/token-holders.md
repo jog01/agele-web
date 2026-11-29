@@ -27,6 +27,8 @@ Bearer authentication is optional unless `followingOnly=true`; a missing require
 
 ## Flow
 
+The token header and the Holders tab's **Market holders** stat both use `holders` from the terminal's single `GET /v1/tokens/{mint}` query, which polls every 15 seconds. The holders endpoint still returns `totalHolders` for API callers, but this tab does not display it. Filters and snapshot refreshes can update the holder rows, tracked count, and top-10 share without changing the displayed market count.
+
 ```mermaid
 flowchart TD
   A[Open Holders tab] --> B[Select scope and optional filters]
@@ -44,7 +46,14 @@ flowchart TD
 sequenceDiagram
   actor Viewer
   participant Panel as Holders tab
+  participant Terminal as Token page
   participant API as Agele API
+  loop Every 15 seconds
+    Terminal->>API: GET /v1/tokens/{mint}
+    API-->>Terminal: Token detail including holders
+    Terminal->>Terminal: Display count in header
+    Terminal->>Panel: Display the same market count
+  end
   Viewer->>Panel: Choose scope and filters
   opt Following only
     Panel->>Panel: Resolve viewer bearer token
@@ -76,3 +85,11 @@ The screenshots use the backend's seeded SOL positions in the **Agele traders** 
 ![Mobile Holders with Thesis only active and two seeded thesis previews](screenshots/holders/mobile-thesis-only.png)
 
 ![Desktop Holders with a $10K minimum and no matching positions](screenshots/holders/desktop-minimum-size.png)
+
+### Market count refresh
+
+In the backend demo, MOODANG's header and Holders tab updated together when the token-detail count changed.
+
+![MOODANG desktop: the header and Holders tab both show 90 market holders](screenshots/holders/count-sync-desktop.png)
+
+![MOODANG mobile: the header and Holders tab both show 94 market holders](screenshots/holders/count-sync-mobile.png)

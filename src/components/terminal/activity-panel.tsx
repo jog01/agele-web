@@ -149,7 +149,13 @@ function ActivityTable({ mint }: { mint: string }) {
   );
 }
 
-export function ActivityPanel({ mint }: { mint: string }) {
+export function ActivityPanel({
+  mint,
+  marketHolderCount,
+}: {
+  mint: string;
+  marketHolderCount: number | undefined;
+}) {
   return (
     <section
       aria-label="Market activity"
@@ -186,7 +192,7 @@ export function ActivityPanel({ mint }: { mint: string }) {
           <ActivityTable key={mint} mint={mint} />
         </TabsContent>
         <TabsContent value="holders" className="min-h-0 flex-1 overflow-auto">
-          <HoldersPanel key={mint} mint={mint} />
+          <HoldersPanel key={mint} mint={mint} marketHolderCount={marketHolderCount} />
         </TabsContent>
         <TabsContent value="positions" className="min-h-0 flex-1 overflow-auto">
           <PositionsPanel key={mint} mint={mint} />
