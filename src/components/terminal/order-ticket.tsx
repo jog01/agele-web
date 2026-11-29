@@ -99,6 +99,7 @@ export function OrderTicket({
             live={swap.instantBuyAvailable}
             slippage={SLIPPAGE_PCT}
             onSave={(next, enabled) => {
+              if (!settingsOpen) return;
               savePresets(next);
               setInstantFor(enabled ? instantScope : null);
               setSettingsOpen(false);
