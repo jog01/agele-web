@@ -57,10 +57,10 @@ function ActivityTable({ mint }: { mint: string }) {
   if (isError) return <p className="p-4 text-muted-foreground">Trades unavailable.</p>;
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/60 px-3 py-1 text-[11px]">
+      <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border/60 px-3 text-xs">
         <select
           aria-label="Trade type"
-          className="h-6 rounded border bg-background/60 px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-8 rounded border bg-background/60 px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11 pointer-coarse:text-base"
           value={side}
           onChange={(e) => setSide(e.target.value)}
         >
@@ -71,7 +71,7 @@ function ActivityTable({ mint }: { mint: string }) {
         <label className="inline-flex items-center gap-1">
           Min size (USD)
           <input
-            className="h-6 w-20 rounded border bg-background/60 px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-8 w-20 rounded border bg-background/60 px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11 pointer-coarse:text-base"
             type="number"
             min="0"
             value={minimum}
@@ -153,14 +153,11 @@ export function ActivityPanel({ mint }: { mint: string }) {
   return (
     <section
       aria-label="Market activity"
-      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border bg-card text-xs [&_[data-slot=table]]:text-xs [&_[data-slot=table-head]]:text-xs [&_[data-slot=tabs-content]]:text-xs"
+      className="terminal-activity-frame flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border bg-card text-xs [&_[data-slot=tabs-content]]:text-xs"
     >
       <Tabs defaultValue="activity" className="flex min-h-0 min-w-0 flex-1 flex-col gap-0">
-        <div className="min-w-0 shrink-0 overflow-x-auto border-b">
-          <TabsList
-            variant="line"
-            className="h-8 w-max min-w-full justify-start gap-1 px-2 [&_button]:px-2 [&_button]:text-[11px]"
-          >
+        <div className="terminal-activity-tabs min-w-0 shrink-0 overflow-x-auto border-b">
+          <TabsList variant="line" className="w-max min-w-full justify-start gap-2 px-3">
             <TabsTrigger value="activity" className="flex-none">
               Trades
             </TabsTrigger>

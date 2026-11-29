@@ -93,7 +93,7 @@ export function MarketExplorer({
           title={`${token.symbol} · ${token.name}`}
           className={cn(
             "flex min-w-0 flex-1 items-center gap-2 rounded transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-foreground",
-            collapsed ? "h-11 justify-center" : "min-h-11 py-1.5 pl-1.5",
+            collapsed ? "min-h-[52px] justify-center" : "min-h-[52px] py-1.5 pl-1.5",
           )}
         >
           <AssetAvatar imageUrl={token.imageUrl} className={compact ? "size-6" : "size-7"} />
@@ -123,7 +123,7 @@ export function MarketExplorer({
             }
             aria-pressed={isWatched}
             onClick={() => toggleWatch(token.mint)}
-            className="flex h-11 w-8 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground"
+            className="flex h-11 w-8 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground pointer-coarse:w-11"
           >
             <Star className={cn("size-3.5", isWatched && "fill-warning text-warning")} aria-hidden />
           </button>
@@ -134,7 +134,7 @@ export function MarketExplorer({
   return (
     <section
       aria-label="Markets"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border/60 bg-card"
+      className="terminal-markets-frame flex min-h-0 flex-1 flex-col overflow-hidden border border-border/60 bg-card"
     >
       <div
         className={cn(
@@ -146,7 +146,7 @@ export function MarketExplorer({
         <Button
           variant="ghost"
           size="icon"
-          className="size-8"
+          className="size-8 pointer-coarse:size-11"
           onClick={onToggle}
           aria-label={collapsed ? "Expand markets" : "Collapse markets"}
           aria-expanded={!collapsed}
@@ -158,7 +158,7 @@ export function MarketExplorer({
         <div className="space-y-2 px-2 py-2">
           <div className="relative">
             <Search
-              className="pointer-events-none absolute top-2 left-2 size-3.5 text-muted-foreground"
+              className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
               aria-hidden
             />
             <Input
@@ -169,13 +169,13 @@ export function MarketExplorer({
               aria-label="Filter markets"
               autoComplete="off"
               spellCheck={false}
-              className="h-8 rounded border-border bg-muted/60 pl-7 text-base pointer-fine:text-xs"
+              className="h-8 rounded border-border bg-muted/60 pl-7 text-base pointer-fine:text-xs pointer-coarse:h-11"
             />
           </div>
           <fieldset className="grid grid-cols-2 gap-1" aria-label="Market ranking">
             <Button
               variant={sort === "trending" ? "secondary" : "ghost"}
-              className="h-7 rounded px-1 text-[11px]"
+              className="h-7 rounded px-1 text-[11px] pointer-coarse:h-11"
               aria-pressed={sort === "trending"}
               onClick={() => setSort("trending")}
             >
@@ -183,7 +183,7 @@ export function MarketExplorer({
             </Button>
             <Button
               variant={sort === "holders" ? "secondary" : "ghost"}
-              className="h-7 rounded px-1 text-[11px]"
+              className="h-7 rounded px-1 text-[11px] pointer-coarse:h-11"
               aria-pressed={sort === "holders"}
               onClick={() => setSort("holders")}
             >
@@ -201,7 +201,7 @@ export function MarketExplorer({
           {isPending &&
             Array.from({ length: mint ? 1 : 8 }, (_, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
-              <li key={i} className="flex h-11 items-center gap-2 px-3">
+              <li key={i} className="flex h-[52px] items-center gap-2 px-3">
                 <Skeleton className="size-7 shrink-0 rounded-full" />
                 {!collapsed && <Skeleton className="h-5 flex-1" />}
               </li>
@@ -230,41 +230,39 @@ export function MarketExplorer({
           {rows.map((t) => row(t))}
         </ul>
       </div>
-      {!collapsed && (
-        <details aria-label="Watchlist" className="group shrink-0 border-t border-border/60">
-          <summary className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-3 font-medium text-xs transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground">
-            <Star className="size-3 text-warning" aria-hidden /> Watchlist{" "}
-            <span className="tabular ml-auto text-muted-foreground">
-              {watched.filter(({ token }) => token).length}
-            </span>
-            <ChevronDown
-              className="size-4 text-muted-foreground transition-transform group-open:rotate-180"
-              aria-hidden
-            />
-          </summary>
-          {!mounted ? (
-            <Skeleton className="mx-3 mb-3 h-16" />
-          ) : watched.length ? (
-            <ul className="max-h-44 overflow-y-auto overscroll-contain">
-              {watched.map(({ mint, token }) =>
-                token ? (
-                  row(token, true)
-                ) : (
-                  <li key={mint} className="flex h-11 items-center gap-2 px-3">
-                    <span className="sr-only" role="status">
-                      Loading watched token…
-                    </span>
-                    <Skeleton className="size-6 shrink-0 rounded-full" />
-                    <Skeleton className="h-3 w-16" />
-                  </li>
-                ),
-              )}
-            </ul>
-          ) : (
-            <p className="px-4 pb-4 text-muted-foreground text-sm">Star a token to keep it close.</p>
-          )}
-        </details>
-      )}
+      <details hidden={collapsed} aria-label="Watchlist" className="group shrink-0 border-t border-border/60">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-3 font-medium text-xs transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground">
+          <Star className="size-3 text-warning" aria-hidden /> Watchlist{" "}
+          <span className="tabular ml-auto text-muted-foreground">
+            {watched.filter(({ token }) => token).length}
+          </span>
+          <ChevronDown
+            className="size-4 text-muted-foreground transition-transform group-open:rotate-180"
+            aria-hidden
+          />
+        </summary>
+        {!mounted ? (
+          <Skeleton className="mx-3 mb-3 h-16" />
+        ) : watched.length ? (
+          <ul className="max-h-44 overflow-y-auto overscroll-contain">
+            {watched.map(({ mint, token }) =>
+              token ? (
+                row(token, true)
+              ) : (
+                <li key={mint} className="flex h-[52px] items-center gap-2 px-3">
+                  <span className="sr-only" role="status">
+                    Loading watched token…
+                  </span>
+                  <Skeleton className="size-6 shrink-0 rounded-full" />
+                  <Skeleton className="h-3 w-16" />
+                </li>
+              ),
+            )}
+          </ul>
+        ) : (
+          <p className="px-4 pb-4 text-muted-foreground text-sm">Star a token to keep it close.</p>
+        )}
+      </details>
     </section>
   );
 }
