@@ -85,7 +85,7 @@ export type TraderFeedFilter = "all" | "trades" | "theses";
 
 const FEED_TYPES: Record<TraderFeedFilter, string | undefined> = {
   all: undefined,
-  trades: "bought,sold,closed",
+  trades: "bought,sold,closed,increased",
   theses: "thesis",
 };
 

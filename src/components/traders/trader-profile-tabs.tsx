@@ -201,6 +201,7 @@ function ClosedPositions({ wallet }: { wallet: string }) {
 }
 
 function FeedRow({ item, now }: { item: FeedItem; now: number | null }) {
+  if (!("wallet" in item)) return null;
   const content = feedItemContent(item);
   return (
     <li className="flex items-start gap-3 px-4 py-3 sm:px-5">

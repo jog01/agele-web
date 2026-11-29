@@ -120,28 +120,30 @@ afterEach(() => {
 });
 
 function routeGet(handlers: {
-  feed?: (query: { types: string }) => unknown;
+  feed?: (query: { scope: string; types: string; cursor?: string }) => unknown;
   leaderboard?: () => unknown;
   trending?: () => unknown;
   thread?: () => unknown;
 }) {
-  get.mockImplementation((path: string, options: { params: { query: { types: string } } }) => {
-    if (path === "/v1/feed")
-      return handlers.feed ? handlers.feed(options.params.query) : Promise.resolve(feedOk([]));
-    if (path === "/v1/leaderboard")
-      return handlers.leaderboard
-        ? handlers.leaderboard()
-        : Promise.resolve(ok({ window: "7d", entries: [] }, { "X-Data-Source": "demo" }));
-    if (path === "/v1/tokens/trending")
-      return handlers.trending
-        ? handlers.trending()
-        : Promise.resolve(ok({ tokens: [{ mint: "sol", symbol: "SOL", name: "Solana", imageUrl: null }] }));
-    if (path === "/v1/tokens/{mint}/theses/{thesisId}")
-      return handlers.thread
-        ? handlers.thread()
-        : Promise.resolve(ok({ pinned: null, comments: [], nextCursor: null }));
-    return Promise.resolve(ok({}));
-  });
+  get.mockImplementation(
+    (path: string, options: { params: { query: Parameters<NonNullable<typeof handlers.feed>>[0] } }) => {
+      if (path === "/v1/feed")
+        return handlers.feed ? handlers.feed(options.params.query) : Promise.resolve(feedOk([]));
+      if (path === "/v1/leaderboard")
+        return handlers.leaderboard
+          ? handlers.leaderboard()
+          : Promise.resolve(ok({ window: "7d", entries: [] }, { "X-Data-Source": "demo" }));
+      if (path === "/v1/tokens/trending")
+        return handlers.trending
+          ? handlers.trending()
+          : Promise.resolve(ok({ tokens: [{ mint: "sol", symbol: "SOL", name: "Solana", imageUrl: null }] }));
+      if (path === "/v1/tokens/{mint}/theses/{thesisId}")
+        return handlers.thread
+          ? handlers.thread()
+          : Promise.resolve(ok({ pinned: null, comments: [], nextCursor: null }));
+      return Promise.resolve(ok({}));
+    },
+  );
 }
 
 it("shows named post and trader skeletons independently, then replaces only resolved content", async () => {
@@ -175,7 +177,30 @@ it("links a trade to the thesis on its exact position episode without leaving th
     expect(params.get("trader")).toBe(tradePost.wallet);
     expect(params.get("position")).toBe(tradePost.positionId);
     expect(params.get("thesis")).toBe(thesisPost.thesisId);
-    expect(params.has("discussion")).toBe(false);
+    expect(params.get("discussion")).toBe(tradePost.discussionKey);
+  } finally {
+    window.history.replaceState(null, "", original);
+  }
+});
+
+it("sends the exact episode and discussion key when Trades excludes the linked thesis", async () => {
+  const increase = { ...tradePost, eventType: "increased" } as const;
+  routeGet({
+    feed: ({ types }) =>
+      feedOk([thesisPost, increase].filter((item) => types.split(",").includes(item.eventType))),
+  });
+  const original = window.location.href;
+  try {
+    renderFeed();
+    await screen.findByText(thesisPost.body);
+    fireEvent.click(screen.getByRole("button", { name: "Trades" }));
+    await screen.findByText("Increased");
+    expect(screen.queryByText(thesisPost.body)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Replay SOL position" }));
+    const params = new URL(window.location.href).searchParams;
+    expect(params.get("position")).toBe(increase.positionId);
+    expect(params.has("thesis")).toBe(false);
+    expect(params.get("discussion")).toBe(increase.discussionKey);
   } finally {
     window.history.replaceState(null, "", original);
   }
@@ -188,6 +213,7 @@ it("keeps activity without a position linked to the token in the Trades filter",
     kind: "multi-user",
     eventType: "multi-user",
     traderCount: 3,
+    members: [{ wallet: "group-member", handle: "group-member", avatarUrl: null }],
   };
   routeGet({
     feed: async ({ types }) =>
@@ -200,6 +226,9 @@ it("keeps activity without a position linked to the token in the Trades filter",
   expect(screen.getByRole("link", { name: /SOL/ }).getAttribute("href")).toBe("/trade/sol");
   expect(screen.getByRole("link", { name: "SOL Market cap · $80B" })).toBeDefined();
   expect(screen.queryByRole("button", { name: "Replay SOL position" })).toBeNull();
+  expect(screen.getByRole("link", { name: "group-member" }).getAttribute("href")).toBe(
+    "/traders/group-member",
+  );
 });
 
 it("shows only the token symbol on a system chip when market cap is unavailable", async () => {
@@ -207,6 +236,7 @@ it("shows only the token symbol on a system chip when market cap is unavailable"
     ...tradePost,
     kind: "milestone",
     eventType: "milestone",
+    positionId: null,
     realizedPnlUsd: 150,
     marketCapUsd: null,
   };
@@ -214,6 +244,93 @@ it("shows only the token symbol on a system chip when market cap is unavailable"
   renderFeed();
   expect(await screen.findByText("+$150.00 realized PnL")).toBeDefined();
   expect(screen.getByRole("link", { name: "SOL" }).getAttribute("href")).toBe("/trade/sol");
+});
+
+it("renders token events without trader actions, and uses real milestone and new-trader details", async () => {
+  const token = {
+    mint: "listed",
+    symbol: "NEW",
+    imageUrl: null,
+    source: "demo",
+    createdAt: 1700000200,
+    marketCapUsd: null,
+  } as const;
+  const listing: Extract<FeedItem, { kind: "new-listing" }> = {
+    ...token,
+    id: "listing",
+    kind: "new-listing",
+    eventType: "new-listing",
+    venue: "pump.fun",
+    creator: "listing-creator",
+  };
+  const spike: Extract<FeedItem, { kind: "price-spike" }> = {
+    ...token,
+    id: "spike",
+    kind: "price-spike",
+    eventType: "price-spike",
+    priceChangePct: 28,
+    windowSeconds: 900,
+    priceUsd: 1.28,
+    volumeUsd: 2_000,
+  };
+  const milestone: Extract<FeedItem, { kind: "milestone" }> = {
+    ...tradePost,
+    kind: "milestone",
+    eventType: "milestone",
+    realizedPnlUsd: 150,
+  };
+  const entrant: Extract<FeedItem, { kind: "new-trader" }> = {
+    ...tradePost,
+    id: "entrant",
+    kind: "new-trader",
+    eventType: "new-trader",
+    bio: "Trades with the tide.",
+  };
+  routeGet({ feed: () => feedOk([listing, spike, milestone, entrant]) });
+  const original = window.location.href;
+  try {
+    renderFeed();
+    const card = (await screen.findByText("NEW launched on pump.fun")).closest("article");
+    expect(card?.querySelector('a[href="/trade/listed"]')).not.toBeNull();
+    expect(card?.querySelector('a[href^="/traders/"]')).toBeNull();
+    expect(screen.getByText("+28.00%")).toBeDefined();
+    expect(screen.getByText("$2K volume", { exact: false })).toBeDefined();
+    expect(screen.getByText("Trades with the tide.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Replay SOL position" }));
+    expect(new URL(window.location.href).searchParams.get("position")).toBe(milestone.positionId);
+  } finally {
+    window.history.replaceState(null, "", original);
+  }
+});
+
+it.each(["global", "following"])("keeps %s pageable even when an API page has no rows", async (scope) => {
+  routeGet({ feed: ({ cursor }) => (cursor ? feedOk([tradePost]) : feedOk([], "continue")) });
+  renderFeed(signedIn);
+  if (scope === "following") fireEvent.click(screen.getByRole("button", { name: "following" }));
+  const more = await screen.findByRole("button", { name: "Load more" });
+  expect(screen.queryByText("No feed activity yet.")).toBeNull();
+  expect(screen.queryByText("You aren't following any traders yet")).toBeNull();
+  fireEvent.click(more);
+  expect(await screen.findByText("Bought $2,500.00")).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+});
+
+it("keeps saved USD filters and expands a previously saved All activity selection", async () => {
+  localStorage.setItem(
+    "agele:feed-filters:global",
+    JSON.stringify({
+      activities: ["bought", "sold", "closed", "thesis", "milestone", "multi-user", "new-trader"],
+      minMarketCapUsd: 5000,
+    }),
+  );
+  routeGet({});
+  renderFeed();
+  await screen.findByText("No activity matches these filters.");
+  expect(screen.getByRole("button", { name: "Filters 1 active" })).toBeDefined();
+  expect(get.mock.calls.filter(([path]) => path === "/v1/feed").at(-1)?.[1].params.query).toMatchObject({
+    minMarketCapUsd: 5000,
+    types: "bought,sold,closed,thesis,milestone,multi-user,new-trader,increased,price-spike,new-listing",
+  });
 });
 
 it("keeps loaded posts while a cursor page loads and appends the resolved page", async () => {
@@ -344,7 +461,7 @@ it("validates drafts, saves applied filters per scope, and resets only on Apply"
     minPortfolioUsd: 300,
     minMarketCapUsd: 1000,
     maxMarketCapUsd: 5000,
-    types: "bought,sold,closed,milestone,multi-user,new-trader",
+    types: "bought,sold,closed,milestone,multi-user,new-trader,increased,price-spike,new-listing",
   });
 
   fireEvent.click(screen.getByRole("button", { name: /^following$/i }));

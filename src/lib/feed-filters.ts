@@ -8,6 +8,9 @@ export const FEED_ACTIVITIES = [
   ["milestone", "Milestones"],
   ["multi-user", "Multi-user trades"],
   ["new-trader", "New traders"],
+  ["increased", "Position increases"],
+  ["price-spike", "Price spikes"],
+  ["new-listing", "New listings"],
 ] as const satisfies readonly (readonly [FeedItem["eventType"], string])[];
 
 type FeedActivity = (typeof FEED_ACTIVITIES)[number][0];
@@ -24,11 +27,21 @@ export type FeedFilters = Partial<Record<FeedUsdField, number>> & { activities: 
 
 export const FEED_PRESETS = [
   { label: "All", activities: FEED_ACTIVITIES.map(([value]) => value) },
-  { label: "Trades", activities: ["bought", "sold", "closed", "multi-user"] },
+  { label: "Trades", activities: ["bought", "sold", "closed", "multi-user", "increased"] },
   { label: "Theses", activities: ["thesis"] },
 ] as const;
 
 export const DEFAULT_FEED_FILTERS: FeedFilters = { activities: FEED_PRESETS[0].activities };
+
+const LEGACY_ALL_ACTIVITIES: readonly FeedActivity[] = [
+  "bought",
+  "sold",
+  "closed",
+  "thesis",
+  "milestone",
+  "multi-user",
+  "new-trader",
+];
 
 export function feedFilterParams({ activities, ...amounts }: FeedFilters) {
   return {
@@ -60,8 +73,12 @@ export function readFeedFilters(scope: FeedScope): FeedFilters {
     const activities = Array.isArray(selected)
       ? FEED_ACTIVITIES.map(([value]) => value).filter((value) => selected.includes(value))
       : [];
+    const wasAll =
+      !("version" in saved) &&
+      activities.length === LEGACY_ALL_ACTIVITIES.length &&
+      LEGACY_ALL_ACTIVITIES.every((activity) => activities.includes(activity));
     const filters: FeedFilters = {
-      activities: activities.length ? activities : DEFAULT_FEED_FILTERS.activities,
+      activities: activities.length && !wasAll ? activities : DEFAULT_FEED_FILTERS.activities,
     };
     for (const field of FEED_USD_FIELDS) {
       const value = (saved as Record<string, unknown>)[field];
@@ -83,7 +100,7 @@ export function readFeedFilters(scope: FeedScope): FeedFilters {
 
 export function saveFeedFilters(scope: FeedScope, filters: FeedFilters) {
   try {
-    localStorage.setItem(storageKey(scope), JSON.stringify(filters));
+    localStorage.setItem(storageKey(scope), JSON.stringify({ ...filters, version: 2 }));
   } catch {
     // Filters still apply for the current visit when storage is unavailable.
   }

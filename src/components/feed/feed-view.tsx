@@ -38,7 +38,7 @@ import {
   readFeedFilters,
   saveFeedFilters,
 } from "@/lib/feed-filters";
-import { formatCompactUsd, formatUsd, timeAgo, utcTimestamp } from "@/lib/format";
+import { formatCompactUsd, formatPct, formatUsd, timeAgo, utcTimestamp } from "@/lib/format";
 import { type PositionTarget, positionUrl } from "@/lib/position-replay";
 import { cn } from "@/lib/utils";
 import { FeedFilterSheet } from "./feed-filter-sheet";
@@ -227,10 +227,13 @@ function FeedCard({
           mint: item.mint,
           positionId: item.positionId ?? undefined,
           thesisId: item.kind === "thesis" ? item.thesisId : relatedThesisId,
-          discussionKey: item.kind === "trade" && !relatedThesisId ? item.discussionKey : undefined,
+          discussionKey: item.kind === "trade" ? item.discussionKey : undefined,
           fillId: item.kind === "trade" && !item.positionId ? item.id : undefined,
         }
-      : null;
+      : item.kind === "milestone" && item.positionId
+        ? { wallet: item.wallet, mint: item.mint, positionId: item.positionId }
+        : null;
+  const hasTrader = "wallet" in item && item.kind !== "multi-user";
   const attachmentClass =
     "mt-3 flex items-center justify-between gap-3 rounded-lg border border-border/80 bg-background/60 px-3.5 py-2.5 transition-colors hover:bg-secondary/60";
   let attachmentDetail: string | null;
@@ -260,24 +263,34 @@ function FeedCard({
   async function share() {
     try {
       const current = new URL(window.location.href);
-      const url = target ? positionUrl(current, target) : new URL(`/traders/${item.wallet}`, current);
+      const url = target
+        ? positionUrl(current, target)
+        : new URL(hasTrader ? `/traders/${item.wallet}` : `/trade/${item.mint}`, current);
       await navigator.clipboard.writeText(url.href);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      toast.error(target ? "Couldn’t copy the replay link" : "Couldn’t copy the trader link");
+      toast.error("Couldn’t copy the link");
     }
   }
 
   return (
     <article className="rounded-xl border border-border bg-card p-5 transition-colors hover:border-border/80">
       <div className="flex items-start gap-3">
-        <TraderAvatar handle={item.handle} avatarUrl={item.avatarUrl} />
+        {hasTrader ? (
+          <TraderAvatar handle={item.handle} avatarUrl={item.avatarUrl} />
+        ) : (
+          <AssetAvatar imageUrl={item.imageUrl} className="size-8 shrink-0" />
+        )}
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <TraderLink wallet={item.wallet} handle={item.handle} className="font-medium text-sm" />
-              <span className="text-muted-foreground text-xs">·</span>
+              {hasTrader && (
+                <>
+                  <TraderLink wallet={item.wallet} handle={item.handle} className="font-medium text-sm" />
+                  <span className="text-muted-foreground text-xs">·</span>
+                </>
+              )}
               <span className={cn("font-medium text-xs", content.tone)}>
                 {item.kind === "thesis"
                   ? item.position === "long"
@@ -331,10 +344,47 @@ function FeedCard({
               <span className="text-muted-foreground">on</span>{" "}
               <span className="text-foreground">{item.symbol}</span>
             </p>
-          ) : (
-            <p className="mt-2 font-medium text-sm text-foreground">
-              Joined Agele trading <span className="text-primary">{item.symbol}</span>
+          ) : item.kind === "new-trader" ? (
+            <>
+              <p className="mt-2 font-medium text-sm text-foreground">
+                Joined Agele trading <span className="text-primary">{item.symbol}</span>
+              </p>
+              {item.bio && <p className="mt-1 text-muted-foreground text-sm">{item.bio}</p>}
+            </>
+          ) : item.kind === "price-spike" ? (
+            <p className="mt-2 font-medium text-sm">
+              {item.symbol} rose <span className="text-positive">{formatPct(item.priceChangePct)}</span>
+              {" in "}
+              {item.windowSeconds / 60} min
+              <span className="text-muted-foreground"> · {formatCompactUsd(item.volumeUsd)} volume</span>
             </p>
+          ) : (
+            <p className="mt-2 font-medium text-sm">
+              {item.symbol} launched on {item.venue}
+            </p>
+          )}
+
+          {item.kind === "multi-user" && item.members.length > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <div aria-hidden="true" className="flex -space-x-2">
+                {item.members.map((member) => (
+                  <TraderAvatar
+                    key={member.wallet}
+                    handle={member.handle}
+                    avatarUrl={member.avatarUrl}
+                    size="sm"
+                    className="ring-2 ring-card"
+                  />
+                ))}
+              </div>
+              <ul aria-label="Traders in this group" className="flex flex-wrap gap-x-2 gap-y-1">
+                {item.members.map((member) => (
+                  <li key={member.wallet}>
+                    <TraderLink wallet={member.wallet} handle={member.handle} className="text-xs" />
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {target ? (
@@ -454,6 +504,7 @@ export function FeedView() {
     auth.authenticated &&
     !feed.isPending &&
     !feed.isError &&
+    !feed.hasNextPage &&
     items.length === 0;
 
   function handleLike(item: Extract<FeedItem, { kind: "thesis" }>) {
@@ -541,7 +592,7 @@ export function FeedView() {
             </div>
           ) : feed.isPending ? (
             <FeedPostsSkeleton />
-          ) : feed.isError && items.length === 0 ? (
+          ) : feed.isError && items.length === 0 && !feed.isFetchNextPageError ? (
             <div role="alert" className="rounded-xl border border-border bg-card p-6 text-center">
               <p className="text-sm">{feed.error.message}</p>
               <Button size="sm" variant="outline" className="mt-3" onClick={() => feed.refetch()}>
@@ -574,7 +625,7 @@ export function FeedView() {
                   </Button>
                 </div>
               )}
-              {items.length === 0 ? (
+              {items.length === 0 && !feed.hasNextPage ? (
                 <div className="rounded-xl border border-border bg-card px-6 py-12 text-center text-muted-foreground text-sm">
                   {hasFilters ? "No activity matches these filters." : "No feed activity yet."}
                 </div>

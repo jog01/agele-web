@@ -233,6 +233,7 @@ describe.each([PositionsPanel, TradersPanel])("panel errors", (Panel) => {
 describe("holders", () => {
   const holders: components["schemas"]["TokenHolders"] = {
     mint: "mint",
+    scope: "all",
     totalHolders: 1000,
     top10Pct: 23.5,
     updatedAt: 1700000000,
@@ -245,6 +246,10 @@ describe("holders", () => {
         valueUsd: 300,
         isPool: true,
         label: "Raydium",
+        trader: null,
+        isFollowed: false,
+        position: null,
+        latestThesis: null,
       },
       {
         rank: 2,
@@ -254,6 +259,10 @@ describe("holders", () => {
         valueUsd: 170,
         isPool: false,
         label: "Raydium",
+        trader: null,
+        isFollowed: false,
+        position: null,
+        latestThesis: null,
       },
     ],
   };

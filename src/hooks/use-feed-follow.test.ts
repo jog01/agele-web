@@ -152,13 +152,13 @@ describe("feed paging and union handling", () => {
         scope: "global",
         cursor: undefined,
         limit: 25,
-        types: "bought,sold,closed,thesis,milestone,multi-user,new-trader",
+        types: "bought,sold,closed,thesis,milestone,multi-user,new-trader,increased,price-spike,new-listing",
       },
       {
         scope: "global",
         cursor,
         limit: 25,
-        types: "bought,sold,closed,thesis,milestone,multi-user,new-trader",
+        types: "bought,sold,closed,thesis,milestone,multi-user,new-trader,increased,price-spike,new-listing",
       },
     ]);
     expect(get.mock.calls[0][1].headers).toBeUndefined();

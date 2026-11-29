@@ -134,7 +134,14 @@ export function feedItemContent(item: FeedItem) {
       };
     case "trade":
       return {
-        label: item.eventType === "closed" ? "Closed" : item.side === "buy" ? "Buy" : "Sell",
+        label:
+          item.eventType === "closed"
+            ? "Closed"
+            : item.eventType === "increased"
+              ? "Increased"
+              : item.side === "buy"
+                ? "Buy"
+                : "Sell",
         tone: item.side === "buy" ? "text-positive" : "text-negative",
         body: null,
         attachment: `${item.side === "buy" ? "Bought" : "Sold"} · $${item.amountUsd.toLocaleString("en-US")}`,
@@ -160,6 +167,10 @@ export function feedItemContent(item: FeedItem) {
         body: null,
         attachment: "New trader on Agele",
       };
+    case "price-spike":
+      return { label: "Price spike", tone: "text-positive", body: null, attachment: null };
+    case "new-listing":
+      return { label: "New listing", tone: "text-primary", body: null, attachment: null };
   }
 }
 
