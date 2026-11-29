@@ -177,7 +177,7 @@ export function SearchDialog({
       ? [exactToken]
       : []
     : q
-      ? (search.data?.tokens ?? []).toSorted(
+      ? [...(search.data?.tokens ?? [])].sort(
           (a, b) => tokenMatchOrder(a, q.toLowerCase()) - tokenMatchOrder(b, q.toLowerCase()),
         )
       : trending.filter((token) => !recentMints.includes(token.mint));
