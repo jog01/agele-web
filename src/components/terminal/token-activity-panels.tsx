@@ -211,9 +211,14 @@ function HolderRow({
                 ) : (
                   <p className="truncate font-medium text-sm">{traderName}</p>
                 )}
-                {trader.displayName && trader.handle && (
-                  <p className="truncate text-muted-foreground">@{trader.handle}</p>
-                )}
+                <div className="flex flex-wrap gap-x-2 text-muted-foreground">
+                  {trader.displayName && trader.handle && <span className="truncate">@{trader.handle}</span>}
+                  {trader.avgHoldSeconds != null && (
+                    <span className="tabular whitespace-nowrap">
+                      Avg. hold <span>{formatHold(trader.avgHoldSeconds)}</span>
+                    </span>
+                  )}
+                </div>
               </div>
             </>
           ) : (
@@ -242,68 +247,56 @@ function HolderRow({
           </p>
         </div>
       </div>
-      {(position || trader?.avgHoldSeconds != null) && (
+      {position && (
         <dl className="tabular grid grid-cols-2 gap-x-4 gap-y-2 @lg:flex @lg:flex-wrap @lg:gap-x-6">
-          {trader?.avgHoldSeconds != null && (
-            <div>
-              <dt className="text-muted-foreground">Avg. hold</dt>
-              <dd>{formatHold(trader.avgHoldSeconds)}</dd>
-            </div>
-          )}
-          {position && (
-            <>
-              <div>
-                <dt className="text-muted-foreground">Invested</dt>
-                <dd>
-                  {trader?.wallet ? (
-                    <PositionReplayLink
-                      target={{
-                        wallet: trader.wallet,
-                        mint,
-                        positionId: position.positionId,
-                        thesisId:
-                          latestThesis?.positionId === position.positionId
-                            ? latestThesis.thesisId
-                            : undefined,
-                      }}
-                      className="rounded-sm underline decoration-border underline-offset-2 hover:text-primary focus-visible:text-primary"
-                      aria-label={`Replay ${traderName}'s position`}
-                    >
-                      {formatCompactUsd(position.investedUsd)}
-                    </PositionReplayLink>
-                  ) : (
-                    formatCompactUsd(position.investedUsd)
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">PnL</dt>
-                <dd>
-                  <Pnl value={position.pnlUsd} />
-                  <span className={changeTone(position.pnlPct)}> · {formatPct(position.pnlPct)}</span>
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Avg. entry MC</dt>
-                <dd>{formatCompactUsd(position.avgEntryMarketCapUsd)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Hold age</dt>
-                <dd>
-                  {now ? (
-                    <time
-                      dateTime={new Date(position.firstBoughtAt * 1000).toISOString()}
-                      title={utcTimestamp(position.firstBoughtAt)}
-                    >
-                      {timeAgo(position.firstBoughtAt, now)}
-                    </time>
-                  ) : (
-                    DASH
-                  )}
-                </dd>
-              </div>
-            </>
-          )}
+          <div>
+            <dt className="text-muted-foreground">Invested</dt>
+            <dd>
+              {trader?.wallet ? (
+                <PositionReplayLink
+                  target={{
+                    wallet: trader.wallet,
+                    mint,
+                    positionId: position.positionId,
+                    thesisId:
+                      latestThesis?.positionId === position.positionId ? latestThesis.thesisId : undefined,
+                  }}
+                  className="rounded-sm underline decoration-border underline-offset-2 hover:text-primary focus-visible:text-primary"
+                  aria-label={`Replay ${traderName}'s position`}
+                >
+                  {formatCompactUsd(position.investedUsd)}
+                </PositionReplayLink>
+              ) : (
+                formatCompactUsd(position.investedUsd)
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">PnL</dt>
+            <dd>
+              <Pnl value={position.pnlUsd} />
+              <span className={changeTone(position.pnlPct)}> · {formatPct(position.pnlPct)}</span>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Avg. entry MC</dt>
+            <dd>{formatCompactUsd(position.avgEntryMarketCapUsd)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Hold age</dt>
+            <dd>
+              {now ? (
+                <time
+                  dateTime={new Date(position.firstBoughtAt * 1000).toISOString()}
+                  title={utcTimestamp(position.firstBoughtAt)}
+                >
+                  {timeAgo(position.firstBoughtAt, now)}
+                </time>
+              ) : (
+                DASH
+              )}
+            </dd>
+          </div>
         </dl>
       )}
       {latestThesis && (

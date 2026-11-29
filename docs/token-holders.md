@@ -4,6 +4,29 @@ The Holders tab opens on **All holders** (the largest owner wallets). **Agele tr
 
 **Thesis only**, **Following only**, and **Min size (USD)** can be combined within either scope. The USD minimum applies to current holding value, not invested cost. The backend applies filters before the response limit, within the market snapshot or the indexed trader candidate set. Following is only available to a signed-in viewer with a wallet. Query results are keyed by mint, viewer, scope and filters. Demo and indexed markets use the same API; the browser does not generate holder data.
 
+## API contract
+
+[`GET /v1/tokens/{mint}/holders`](https://github.com/jog01/agele/blob/eabbb83b3fadaecfa2aa543c2debc58c175cb713/openapi.json) comes from [agele#32](https://github.com/jog01/agele/pull/32). The path parameter is a 32–44 character Solana mint.
+
+| Query parameter | Meaning |
+| --- | --- |
+| `scope` | `all` (default): largest market owner wallets. `traders`: up to 200 candidate Agele traders with an open position, ordered by token amount. |
+| `thesisOnly` | Send `true` to return only holders with a thesis on this mint. |
+| `followingOnly` | Send `true` to return only holders the authenticated viewer follows. |
+| `minValueUsd` | Inclusive minimum current holding value (number ≥ 0; defaults to 0). |
+| `limit` | Integer 1–50, defaults to 20. The UI uses 20; the API applies this limit after filtering candidates. |
+
+A successful response includes `mint`, `scope`, market-snapshot `totalHolders` and `top10Pct`, `updatedAt` (Unix seconds), and `holders`. Each holder includes:
+
+- `rank` (before filtering within the scope), `wallet`, `amount`, `pctSupply`, `valueUsd`, optional `isPool` and `label`, and `isFollowed` (false for anonymous viewers).
+- Nullable `trader`: `wallet`, `handle`, `displayName`, `avatarUrl`, `avgHoldSeconds`, and `source` (`demo` or `indexed`). Identity fields can be null; a holder without a name can still be shown by wallet.
+- Nullable `position`: `positionId`, `firstBoughtAt`, `investedUsd`, `avgEntryMarketCapUsd`, `realizedPnlUsd`, `unrealizedPnlUsd`, `pnlUsd`, and `pnlPct`.
+- Nullable `latestThesis`: `thesisId`, `postId`, `positionId`, `body`, `createdAt`, `likeCount`, `replyCount`, and `viewCount`. Replay requests the thesis only if its `positionId` matches the open position.
+
+Bearer authentication is optional unless `followingOnly=true`; a missing required viewer or invalid bearer token returns `401`. Empty results return `200` with an empty `holders` array. Other documented errors are `404` for an unknown mint, `502` for an unavailable market-data provider, and `503` when authentication is not configured.
+
+## Flow
+
 ```mermaid
 flowchart TD
   A[Open Holders tab] --> B[Select scope and optional filters]
@@ -35,3 +58,13 @@ sequenceDiagram
     API-->>Panel: Thesis thread
   end
 ```
+
+## Demo screenshots
+
+The screenshots use the backend's seeded SOL positions in the **Agele traders** scope. No browser-side demo data is used.
+
+![Desktop Holders with seeded thesis previews and one holder without a thesis](screenshots/holders/desktop.png)
+
+![Mobile Holders with Thesis only active and two seeded thesis previews](screenshots/holders/mobile-thesis-only.png)
+
+![Desktop Holders with a $10K minimum and no matching positions](screenshots/holders/desktop-minimum-size.png)
