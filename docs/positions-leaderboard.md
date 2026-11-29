@@ -7,11 +7,41 @@ flowchart TD
   Leaderboard --> Traders["Traders · default"]
   Leaderboard --> Positions["Positions · ?tab=positions"]
   Positions --> Filters["Window · invested USD · hold time"]
-  Filters --> Rankings["API ranks matching closed positions"]
+  Filters -->|Window or invested bucket| Rankings["API ranks matching closed positions"]
+  Filters -->|Hold time| Draft["Preview hold range while dragging"]
+  Draft -->|Release or keyboard change| Rankings
+  Draft -->|Browser cancels for vertical scroll| Restore["Restore last committed range; no request"]
   Rankings --> Results["Ranked positions · next cursor"]
   Results -->|Trader| Profile["Public trader profile"]
   Results -->|Position row| Replay["Replay for the exact position episode"]
 ```
+
+## API contract
+
+`GET /v1/leaderboard/positions` ranks matching fully closed position episodes.
+The response has `window`, `entries` and `nextCursor`; `X-Data-Source` and
+per-entry `source` determine the demo labels.
+
+| Query | UI behavior |
+| --- | --- |
+| `window` | `24h`, `7d`, `30d` or `all` |
+| `invested` | Omitted for All; otherwise `lt100`, `100-1k`, `1k-10k`, `10k-100k` or `gt100k` |
+| `minHoldSeconds`, `maxHoldSeconds` | Selected stop values in seconds; no upper bound at 3m+ |
+| `cursor`, `limit` | Next server cursor and 10 entries per request |
+
+Dragging previews the range locally. Release commits the filter; canceled touch
+gestures restore the committed range and issue no request. Keyboard changes
+commit directly. Changing a filter starts a fresh server-ranked result set.
+Trader links and position replay remain independent destinations.
+
+## Touch geometry
+
+Coarse-pointer chips and profile links have 44px minimum targets. Slider visuals
+stay 16px, with centered 44px hit regions that do not change the thumb width
+Radix uses for value geometry. Vertical page scrolling remains available.
+Check both rail endpoints at 320px after any slider geometry change.
+
+## Request sequence
 
 ```mermaid
 sequenceDiagram

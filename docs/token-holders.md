@@ -59,6 +59,14 @@ sequenceDiagram
   end
 ```
 
+## Touch controls
+
+On coarse pointers, filters and profile links have 44px minimum targets at every
+viewport width. Native selects use 16px text. The avatar, name and handle share
+one profile link. Invested replay buttons reserve 44px of layout height, with
+matching metric-cell alignment, so their targets cannot cover the next thesis
+button. Fine-pointer rows keep the compact layout.
+
 ## Demo screenshots
 
 The screenshots use the backend's seeded SOL positions in the **Agele traders** scope. No browser-side demo data is used.

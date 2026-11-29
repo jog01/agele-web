@@ -45,6 +45,8 @@ import { FeedFilterSheet } from "./feed-filter-sheet";
 import { FeedHeading, FeedPostsSkeleton, FeedTradersSkeleton } from "./feed-loading";
 
 const MAX_THESIS = 3000;
+const FEED_ACTION_CLASS =
+  "inline-flex items-center gap-1.5 rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground/50 focus-visible:outline-offset-2 motion-reduce:transition-none pointer-coarse:min-h-11 pointer-coarse:min-w-11";
 
 function FeedThesisComposer() {
   const auth = useAuth();
@@ -405,7 +407,7 @@ function FeedCard({
             </Link>
           )}
 
-          <div className="mt-3 flex items-center gap-4 text-muted-foreground text-xs">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs">
             {item.kind === "thesis" && (
               <>
                 <button
@@ -413,10 +415,7 @@ function FeedCard({
                   onClick={() => onLike(item)}
                   aria-pressed={Boolean(item.likedByMe)}
                   aria-label={item.likedByMe ? "Unlike thesis" : "Like thesis"}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 transition-colors hover:text-foreground",
-                    item.likedByMe && "text-primary",
-                  )}
+                  className={cn(FEED_ACTION_CLASS, item.likedByMe && "text-primary")}
                 >
                   <Heart className={cn("size-3.5", item.likedByMe && "fill-current")} />
                   <span className="tabular">{item.likes}</span>
@@ -431,19 +430,15 @@ function FeedCard({
                       imageUrl: item.imageUrl,
                     })
                   }
-                  className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+                  aria-label={`Open ${item.replyCount} thesis ${item.replyCount === 1 ? "reply" : "replies"}`}
+                  className={FEED_ACTION_CLASS}
                 >
                   <MessageSquare className="size-3.5" />
                   <span className="tabular">{item.replyCount}</span>
                 </button>
               </>
             )}
-            <button
-              type="button"
-              onClick={share}
-              aria-label="Copy link"
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
-            >
+            <button type="button" onClick={share} aria-label="Copy link" className={FEED_ACTION_CLASS}>
               {copied ? <Check className="size-3.5 text-primary" /> : <Share2 className="size-3.5" />}
               <span>{copied ? "Copied" : "Share"}</span>
             </button>
@@ -458,7 +453,7 @@ function FeedCard({
                     imageUrl: item.imageUrl,
                   })
                 }
-                className="ml-auto font-medium text-muted-foreground transition-colors hover:text-foreground"
+                className={cn(FEED_ACTION_CLASS, "ml-auto font-medium")}
               >
                 Open thread
               </button>
@@ -535,7 +530,7 @@ export function FeedView() {
                 aria-pressed={scope === s}
                 onClick={() => setScope(s)}
                 className={cn(
-                  "rounded-md px-3 py-1 font-medium text-xs capitalize transition-colors",
+                  "rounded-md px-3 py-1 font-medium text-xs capitalize transition-colors focus-visible:outline-2 focus-visible:outline-foreground/50 focus-visible:outline-offset-2 motion-reduce:transition-none pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                   scope === s
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground",
@@ -560,7 +555,7 @@ export function FeedView() {
                   aria-pressed={selected}
                   onClick={() => applyFilters({ ...filters, activities })}
                   className={cn(
-                    "rounded-md px-2.5 py-1 font-medium text-xs transition-colors",
+                    "rounded-md px-2.5 py-1 font-medium text-xs transition-colors focus-visible:outline-2 focus-visible:outline-foreground/50 focus-visible:outline-offset-2 motion-reduce:transition-none pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                     selected ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
                   )}
                 >

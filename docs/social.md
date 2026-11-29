@@ -90,6 +90,16 @@ Replay loads trade replies from `GET /v1/feed/{key}/comments` and the
 thesis from `GET /v1/tokens/{mint}/theses/{thesisId}`; neither replaces the
 other.
 
+### Touch controls
+
+Feed scope, activity presets and card-footer actions have actual 44px minimum
+height and width on coarse pointers, including wide touch screens. Their visible
+icons stay small. Footer actions wrap at narrow widths rather than overflowing
+or borrowing overlapping hit regions. Fine-pointer controls keep their compact
+sizes. Keyboard focus is visible, the replies action has a descriptive name, and
+reduced motion disables the color transition. These changes do not alter filter
+parameters, share destinations or authentication.
+
 ### Demo screenshots
 
 | View | Desktop | Mobile |

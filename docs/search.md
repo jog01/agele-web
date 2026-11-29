@@ -4,6 +4,10 @@ Use **Search Agele** or **/** (also Ctrl/Cmd+K) to find supported Solana
 markets and public trader profiles. The dialog uses the same API in demo and
 indexed modes. The design target is [board 11](design/social-v0.2/11-search-discovery.png).
 
+Exact symbol matches appear first, then exact names, then partial matches. API
+order is preserved within each group. Trader rows marked `source: "demo"` show
+**Demo** beside the name. Selecting a trader opens that profile, not a market.
+
 An empty query shows trending markets and recent token selections. Only up to
 four selected mint addresses are stored locally; token metadata and prices come
 from the API/cache. **Clear all** does not change the watchlist.
@@ -24,6 +28,20 @@ flowchart TD
   Select -->|Token| Trade["Save recent mint and open /trade/[mint]"]
   Select -->|Trader| Profile["Open /traders/[wallet]"]
 ```
+
+## API contract
+
+`GET /v1/search?q=...` returns `tokens`, `tokensUnavailable` and `traders`.
+The client sends the trimmed, debounced query. It sorts a copy of the token
+results without changing cached API data. Token artwork and market values still
+come from the response; sorting does not invent results or prices.
+
+A valid mint also uses `GET /v1/tokens/{mint}` for exact lookup. Trader results
+include identity and `source` (`demo` or `indexed`). An unavailable token provider
+does not hide available trader results. See the generated
+[OpenAPI types](../src/lib/api/schema.d.ts) for the full response shapes.
+
+## Request sequence
 
 ```mermaid
 sequenceDiagram
