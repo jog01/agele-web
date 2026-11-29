@@ -20,13 +20,11 @@ import { useMarketDataMode } from "@/hooks/use-market-data-source";
 import { useNow } from "@/hooks/use-now";
 import { useSwapOverlay } from "@/hooks/use-swap-overlay";
 import type { Candle, Interval } from "@/lib/api/client";
-import { marketCapCandle, movingAverage } from "@/lib/candles";
+import { CANDLE_INTERVALS, marketCapCandle, movingAverage } from "@/lib/candles";
 import { chartPalette } from "@/lib/chart-palette";
 import { formatCompactUsd, formatPct, formatPrice } from "@/lib/format";
 import { useTerminalStore } from "@/stores/terminal";
 import { ChartSkeleton } from "./panel-skeleton";
-
-const INTERVALS: Interval[] = ["1m", "5m", "15m", "1h", "4h", "1d"];
 
 /** Precision follows price magnitude so memecoins don't render as $0.00. */
 function priceFormat(price: number) {
@@ -214,7 +212,7 @@ export function PriceChart({
           onValueChange={(v) => v && setInterval(v as Interval)}
           aria-label="Candle interval"
         >
-          {INTERVALS.map((i) => (
+          {CANDLE_INTERVALS.map((i) => (
             <ToggleGroupItem key={i} value={i} className="h-7 px-2 text-[11px]">
               {i}
             </ToggleGroupItem>

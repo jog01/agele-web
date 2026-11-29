@@ -9,6 +9,8 @@ const seconds: Record<Interval, number> = {
   "1d": 86400,
 };
 
+export const CANDLE_INTERVALS = Object.keys(seconds) as Interval[];
+
 export function foldTrade(candles: Candle[], trade: Trade, interval: Interval): Candle[] {
   const previous = candles.at(-1);
   if (

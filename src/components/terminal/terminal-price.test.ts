@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Token, Trade } from "@/lib/api/client";
@@ -52,7 +52,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("keeps the header and chart aligned on a cached return and the next live trade", () => {
+it("keeps the header and chart aligned across live trades, cached navigation and interval switches", async () => {
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
     addEventListener: vi.fn(),
@@ -86,6 +86,9 @@ it("keeps the header and chart aligned on a cached return and the next live trad
       { time: 0, open: 10, high: 12, low: 9, close: 11, volume: 3 },
     ]);
   }
+  client.setQueryData(tokenQueries.candles("a", "1m").queryKey, [
+    { time: 0, open: 10, high: 12, low: 9, close: 11, volume: 3 },
+  ]);
   const view = (mint: string) =>
     createElement(QueryClientProvider, { client }, createElement(Terminal, { mint }));
   const { rerender, unmount } = render(view("a"));
@@ -113,6 +116,12 @@ it("keeps the header and chart aligned on a cached return and the next live trad
     amountUsd: 12,
   };
   act(() => listeners.get("token:a:trades")?.(trade));
+  await waitFor(() => assertPrice(12));
+  act(() => useTerminalStore.getState().setInterval("1m"));
+  assertPrice(12);
+  act(() => useTerminalStore.getState().setInterval(interval));
+  rerender(view("b"));
+  rerender(view("a"));
   assertPrice(12);
   unmount();
   client.clear();

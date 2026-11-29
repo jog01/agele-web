@@ -32,14 +32,15 @@ Inactive invalidated queries refresh when observed again. REST polling remains a
 ```mermaid
 flowchart LR
     REST["GET /v1/tokens/{mint}/candles?interval=…"] --> S["Shared terminal candle series"]
-    WS["token:&lt;mint&gt;:trades (Trade)"] -->|Fold live fills into OHLCV| S
+    WS["token:&lt;mint&gt;:trades (Trade)"] -->|Update OHLCV for each cached interval| S
     S --> Chart["Chart: OHLCV and latest close"]
     S --> Summary["Header: latest close"]
     Detail["GET /v1/tokens/{mint}"] -->|Fallback when no candle is available| Summary
 ```
 
-Returning to a token uses the same cached close for both views, even if the token-detail price
-already moved. The chart legend still shows historical OHLCV when hovering an older candle.
+Returning to a token or switching its cached interval uses the same close for both views,
+even if the token-detail price already moved. The chart legend still shows historical OHLCV
+when hovering an older candle.
 
 ## Client wiring
 
