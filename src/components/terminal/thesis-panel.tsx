@@ -110,7 +110,7 @@ function ThesisPanelBody({ mint }: { mint: string }) {
   }
 
   return (
-    <div className="space-y-4 p-4">
+    <div className="terminal-thesis space-y-4 p-4">
       <div className="space-y-2.5 rounded-lg border bg-background/60 p-3 focus-within:ring-2 focus-within:ring-ring/60">
         <div className="flex flex-wrap items-center gap-2">
           <fieldset aria-label="Post type" className="flex items-center gap-1 border-0 p-0">
