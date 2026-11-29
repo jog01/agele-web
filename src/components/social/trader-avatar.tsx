@@ -21,13 +21,7 @@ function traderPhoto(avatarUrl?: string | null) {
   if (!avatarUrl) return null;
   try {
     const url = new URL(avatarUrl);
-    if (
-      (url.protocol !== "https:" && url.protocol !== "http:") ||
-      url.username ||
-      url.password ||
-      url.hostname === "dicebear.com" ||
-      url.hostname.endsWith(".dicebear.com")
-    ) {
+    if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) {
       return null;
     }
     return url.href;

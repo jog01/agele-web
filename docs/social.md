@@ -38,11 +38,16 @@ The screenshots below use the backend's seeded demo identities.
 
 ## Trader avatars
 
-Trader avatars use the API's `avatarUrl` when provided. If a registered trader has no picture or the image cannot load, the shared circular fallback shows initials from the display name or handle. Demo traders and identities without a name or handle use a neutral silhouette if the photo is unavailable; legacy DiceBear URLs are not loaded.
+Trader avatars render the API's `avatarUrl` if it is an HTTP(S) URL without embedded credentials. The backend chooses the image provider. If a registered trader has no picture or the image cannot load, the shared circular fallback shows initials from the display name or handle. Demo traders and identities without a name or handle use a neutral silhouette if the image is unavailable.
 
 The trader leaderboard endpoint (`GET /v1/leaderboard`) does not yet return `entries[].avatarUrl`, so trader rankings, Top Traders, and the feed's trader watch use the shared fallback. The positions leaderboard already returns `entries[].trader.avatarUrl`. Demo photo coverage depends on the backend replacing its DiceBear seed URLs with real images and exposing those URLs in the leaderboard response.
 
-The demo-only leaderboard shows the neutral placeholder on [desktop](screenshots/trader-avatars/desktop-demo-placeholder.png) and [mobile](screenshots/trader-avatars/mobile-demo-placeholder.png). The local demo has no real trader photos or non-demo users to show; the shared avatar tests cover the photo, initials, and failed-image states.
+The demo profile uses the legacy DiceBear image still supplied by the backend. The demo leaderboard shows the neutral fallback because its rows have no avatar URL.
+
+| State | Desktop | Mobile |
+| --- | --- | --- |
+| API image on a demo profile | [Desktop](screenshots/trader-avatars/desktop-demo-profile-image.png) | [Mobile](screenshots/trader-avatars/mobile-demo-profile-image.png) |
+| Neutral leaderboard fallback | [Desktop](screenshots/trader-avatars/desktop-demo-placeholder.png) | [Mobile](screenshots/trader-avatars/mobile-demo-placeholder.png) |
 
 ## Read & Mutation Flow
 
