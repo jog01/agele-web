@@ -125,21 +125,25 @@ export function HoldersPanel({ mint }: { mint: string }) {
         <>
           <div className="flex flex-wrap gap-x-5 gap-y-1 px-3 text-muted-foreground">
             {(query.data.scope !== "traders" || query.data.totalHolders > 0) && (
-              <>
-                <p>
-                  Market holders{" "}
-                  <span className="tabular font-medium text-foreground">
-                    {formatCompact(query.data.totalHolders)}
-                  </span>
-                </p>
-                <p>
-                  Top 10 holders{" "}
-                  <span className="tabular font-medium text-foreground">
-                    {formatPct(query.data.top10Pct, { signed: false })}
-                  </span>
-                </p>
-              </>
+              <p>
+                Market holders{" "}
+                <span className="tabular font-medium text-foreground">
+                  {formatCompact(query.data.totalHolders)}
+                </span>
+              </p>
             )}
+            <p>
+              Tracked holders{" "}
+              <span className="tabular font-medium text-foreground">
+                {formatCompact(query.data.trackedHolders)}
+              </span>
+            </p>
+            <p>
+              Top 10 holders{" "}
+              <span className="tabular font-medium text-foreground">
+                {formatSupplyShare(query.data.top10Pct)}
+              </span>
+            </p>
             <p className="w-full">
               Updated{" "}
               <time dateTime={new Date(query.data.updatedAt * 1000).toISOString()}>
@@ -176,6 +180,10 @@ export function HoldersPanel({ mint }: { mint: string }) {
       <ThesisThreadSheet thread={thread} onOpenChange={(open) => !open && setThread(null)} />
     </div>
   );
+}
+
+function formatSupplyShare(pct: number) {
+  return pct > 0 && pct < 0.01 ? "<0.01%" : formatPct(pct, { signed: false });
 }
 
 function HolderRow({
@@ -253,12 +261,12 @@ function HolderRow({
         </div>
         <div className="ml-auto text-right">
           <p>
-            <span className="text-muted-foreground">Position value </span>
-            <span className="tabular font-semibold">{formatUsd(holder.valueUsd)}</span>
+            <span className="text-muted-foreground">{position ? "Position value " : "Wallet value "}</span>
+            <span className="tabular font-semibold">{formatUsd(position?.valueUsd ?? holder.valueUsd)}</span>
           </p>
           <p className="text-muted-foreground">
             <span className="tabular">{formatAmount(holder.amount)}</span> tokens ·{" "}
-            <span className="tabular">{formatPct(holder.pctSupply, { signed: false })}</span> of supply
+            <span className="tabular">{formatSupplyShare(holder.pctSupply)}</span> of supply
           </p>
         </div>
       </div>

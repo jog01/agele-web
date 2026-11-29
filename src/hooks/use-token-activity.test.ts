@@ -237,6 +237,7 @@ describe("holders", () => {
     mint: "mint",
     scope: "all",
     totalHolders: 1000,
+    trackedHolders: 12,
     top10Pct: 23.5,
     updatedAt: 1700000000,
     holders: [
@@ -277,6 +278,8 @@ describe("holders", () => {
     await waitFor(() => expect(view.getByText("23.50%")).toBeTruthy());
     expect(view.getAllByText("Pool · Raydium")).toHaveLength(1);
     expect(view.getByText("1K")).toBeTruthy();
+    expect(view.getByText("Tracked holders").textContent).toBe("Tracked holders 12");
+    expect(view.getByText("$300.00")).toBeTruthy();
     expect(view.getByText("2023-11-14 22:13:20 UTC")).toBeTruthy();
     expect(view.getByRole("link", { name: "pool…llet" }).getAttribute("href")).toBe(
       "https://solscan.io/account/pool-wallet",
@@ -309,6 +312,22 @@ describe("holders", () => {
     const view = render(createElement(HoldersPanel, { mint: "mint" }), { wrapper });
     await waitFor(() => expect(view.getByText("No holder data for this token yet.")).toBeTruthy());
     expect(view.getByText("0.00%")).toBeTruthy();
+  });
+
+  it.each([0.001, 0.009])("shows nonzero supply shares below 0.01%% (%s)", async (share) => {
+    get.mockResolvedValue(
+      ok({
+        ...holders,
+        scope: "traders",
+        totalHolders: 0,
+        top10Pct: share,
+        holders: [{ ...holders.holders[0], pctSupply: share }],
+      }),
+    );
+    const { wrapper } = setup();
+    const view = render(createElement(HoldersPanel, { mint: "mint" }), { wrapper });
+    expect((await view.findByText("Top 10 holders")).textContent).toBe("Top 10 holders <0.01%");
+    expect(view.getAllByText("<0.01%")).toHaveLength(2);
   });
 
   it("distinguishes an unknown token from an upstream failure", async () => {
@@ -375,7 +394,7 @@ describe("holders", () => {
       wallet: "user-wallet",
       amount: 85,
       pctSupply: 8.5,
-      valueUsd: 170,
+      valueUsd: 200,
       trader: {
         wallet: "trader-wallet",
         handle: "alice",
@@ -389,6 +408,9 @@ describe("holders", () => {
         positionId: "position-a",
         avgEntryMarketCapUsd: 45_000,
         investedUsd: 100,
+        valueUsd: 170,
+        remainingCostBasisUsd: 100,
+        realizedProceedsUsd: 0,
         realizedPnlUsd: 0,
         unrealizedPnlUsd: 70,
         pnlUsd: 70,
