@@ -354,25 +354,27 @@ export function PriceChart({
           role="img"
           aria-label={`${symbol} candlestick chart, ${interval} interval`}
         />
-        {legend && (
-          <p
-            className="terminal-chart-legend tabular flex flex-wrap gap-x-3 font-mono text-muted-foreground text-xs"
-            aria-live="off"
-          >
-            <span className="hidden xl:inline">O {format(legend.open)}</span>
-            <span className="hidden xl:inline">H {format(legend.high)}</span>
-            <span className="hidden xl:inline">L {format(legend.low)}</span>
-            <span className={legend.close >= legend.open ? "text-positive" : "text-negative"}>
-              C {format(legend.close)} ·{" "}
-              {formatPct(legend.open ? (legend.close / legend.open - 1) * 100 : null)}
-            </span>
-            <span>Vol {formatCompactUsd(legend.volume)}</span>
-          </p>
-        )}
-        <span className="terminal-chart-denomination hidden text-muted-foreground text-xs md:block">
-          {chartMode === "price" ? "Price (USD)" : "Market cap (USD)"}
-          {demoMode && " · demo"}
-        </span>
+        <div className="terminal-chart-overlay flex items-start gap-3">
+          {legend && (
+            <p
+              className="terminal-chart-legend tabular flex min-w-0 flex-wrap gap-x-3 font-mono text-muted-foreground text-xs"
+              aria-live="off"
+            >
+              <span className="hidden xl:inline">O {format(legend.open)}</span>
+              <span className="hidden xl:inline">H {format(legend.high)}</span>
+              <span className="hidden xl:inline">L {format(legend.low)}</span>
+              <span className={legend.close >= legend.open ? "text-positive" : "text-negative"}>
+                C {format(legend.close)} ·{" "}
+                {formatPct(legend.open ? (legend.close / legend.open - 1) * 100 : null)}
+              </span>
+              <span>Vol {formatCompactUsd(legend.volume)}</span>
+            </p>
+          )}
+          <span className="terminal-chart-denomination ml-auto hidden shrink-0 text-muted-foreground text-xs md:block">
+            {chartMode === "price" ? "Price (USD)" : "Market cap (USD)"}
+            {demoMode && " · demo"}
+          </span>
+        </div>
         {isPending && <ChartSkeleton />}
         {isError && (
           <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">
