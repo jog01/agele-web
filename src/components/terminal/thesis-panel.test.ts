@@ -94,6 +94,19 @@ function mockGets(comments: Comment[] = [thesisComment]) {
   });
 }
 
+it("uses the panel text size for the signed-out submit button", async () => {
+  mockGets([]);
+  const login = vi.fn();
+  renderPanel({ ...demoAuth, configured: true, login });
+
+  const button = await screen.findByRole("button", { name: "Sign in to post" });
+  expect(button.classList.contains("text-xs")).toBe(true);
+  expect(button.classList.contains("text-[0.8rem]")).toBe(false);
+
+  fireEvent.click(button);
+  expect(login).toHaveBeenCalledOnce();
+});
+
 it("posts a thesis to POST /v1/tokens/{mint}/theses and surfaces server errors", async () => {
   mockGets([]);
   post

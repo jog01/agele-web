@@ -200,6 +200,7 @@ function ThesisPanelBody({ mint }: { mint: string }) {
           </span>
           <Button
             size="sm"
+            className={auth.authenticated ? undefined : "text-xs"}
             disabled={submitting || (auth.authenticated ? !draft.trim() : !auth.configured)}
             onClick={submit}
           >
