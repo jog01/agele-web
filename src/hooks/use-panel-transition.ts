@@ -17,6 +17,7 @@ export function usePanelTransition() {
     return () => {
       preference.removeEventListener("change", onPreferenceChange);
       stop();
+      current.current = null;
       document.documentElement.classList.remove("terminal-layout-motion");
     };
   }, []);

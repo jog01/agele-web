@@ -103,6 +103,21 @@ it("stops an active capture when reduced motion is enabled and when unmounted", 
   expect(document.documentElement.classList.contains("terminal-layout-motion")).toBe(false);
 });
 
+it("does not let an unmounted panel's capture clean up a new panel's transition", async () => {
+  const previous = capture();
+  const next = capture();
+  installCapture(previous, next);
+  const oldPanel = renderToggle();
+  act(() => oldPanel.result.current.toggle());
+  oldPanel.unmount();
+  const newPanel = renderToggle();
+  act(() => newPanel.result.current.toggle());
+  await act(async () => previous.finish());
+  expect(document.documentElement.classList.contains("terminal-layout-motion")).toBe(true);
+  await act(async () => next.finish());
+  expect(document.documentElement.classList.contains("terminal-layout-motion")).toBe(false);
+});
+
 it("still applies the toggle if starting a transition throws", () => {
   Object.defineProperty(document, "startViewTransition", {
     configurable: true,
