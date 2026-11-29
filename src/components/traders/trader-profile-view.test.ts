@@ -10,7 +10,17 @@ import type { components } from "@/lib/api/schema";
 import { TraderProfileView } from "./trader-profile-view";
 
 const { get, aux, put, del } = vi.hoisted(() => ({ get: vi.fn(), aux: vi.fn(), put: vi.fn(), del: vi.fn() }));
+const priceListeners = vi.hoisted(() => new Map<string, (data: unknown) => void>());
 const AUX_PATHS = new Set(["/v1/traders/{wallet}/portfolio/history", "/v1/feed"]);
+vi.mock("@/lib/realtime", () => ({
+  realtime: {
+    subscribe: (topic: string, listener: (data: unknown) => void) => {
+      priceListeners.set(topic, listener);
+      return () => priceListeners.delete(topic);
+    },
+    onReconnect: () => () => {},
+  },
+}));
 vi.mock("@/lib/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/client")>()),
   api: {
@@ -317,6 +327,39 @@ it("renders indexed positions and skips nullable entries from the API", async ()
   expect(screen.getByRole("table", { name: "Open positions" }).textContent).toContain("-$20.00");
   await openTransactions();
   expect(await screen.findByText("No trades yet.")).toBeDefined();
+});
+
+it("refreshes an open position after a live price change without reopening the profile", async () => {
+  const position = {
+    mint,
+    symbol: "SOL",
+    imageUrl: "https://example.com/sol.webp",
+    quantity: 1,
+    avgCostUsd: 100,
+    priceUsd: 80,
+    valueUsd: 80,
+    unrealizedPnlUsd: -20,
+    realizedPnlUsd: 0,
+  };
+  get.mockResolvedValueOnce(ok({ ...profile, positions: [position] }, "indexed")).mockResolvedValueOnce(
+    ok(
+      {
+        ...profile,
+        unrealizedPnlUsd: -10,
+        positions: [{ ...position, priceUsd: 90, valueUsd: 90, unrealizedPnlUsd: -10 }],
+      },
+      "indexed",
+    ),
+  );
+  renderProfile();
+  const table = await screen.findByRole("table", { name: "Open positions" });
+  expect(table.textContent).toContain("-$20.00");
+
+  const onPrice = priceListeners.get(`token:${mint}:price`);
+  expect(onPrice).toBeDefined();
+  act(() => onPrice?.({ mint, priceUsd: 90, marketCapUsd: 900, time: 100 }));
+  await waitFor(() => expect(table.textContent).toContain("-$10.00"), { timeout: 2500 });
+  expect(get.mock.calls.map(([path]) => path)).toEqual([profilePath, profilePath]);
 });
 
 it("distinguishes a missing trader from an outage", async () => {
