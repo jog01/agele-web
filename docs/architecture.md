@@ -102,7 +102,9 @@ flowchart TB
   TERM --> L[Markets 200–380px, collapsible]
   TERM --> M[Center, flexible]
   TERM --> R[Order rail 260–440px]
-  L --> EXP[MarketExplorer<br/>filter, Supported / Watchlist]
+  L --> EXP[MarketExplorer]
+  EXP --> MK[Filters + scrolling supported markets]
+  EXP --> WL[Bottom-pinned watchlist<br/>independently scrolling rows]
   M --> SUM[AssetSummary]
   M --> CH[PriceChart<br/>lightweight-charts]
   M --> ACT[ActivityPanel<br/>Trades / Holders / Positions / My swaps / Traders / Top traders / Thesis]
@@ -115,6 +117,10 @@ flowchart TB
 ### Resizable terminal
 
 At desktop widths the explorer uses the full left column; global Top traders lives in the lower tab strip, separate from token-specific Traders. The chart/activity and order/context pairs have independent vertical splitters. Below 1024px the explorer is hidden; below 768px the chart and activity stack with Buy/Sell sheets instead of a rail. Inner panels scroll without moving the chart or footer. Market identity/stats share one row on wide screens.
+
+The watchlist stays at the bottom of the expanded explorer, outside the supported markets scroller. Opening a long watchlist scrolls its rows independently without hiding the markets list.
+
+The layout uses the existing [API contract](https://github.com/jog01/agele/blob/main/openapi.json): `GET /v1/tokens/trending` supplies market rows, `GET /v1/tokens/{mint}` resolves starred mints outside those rows, and `token:<mint>:price` events refresh prices. Stars remain local preferences; there are no new API calls or writes.
 
 ```mermaid
 flowchart LR

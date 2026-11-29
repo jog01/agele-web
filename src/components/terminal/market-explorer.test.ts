@@ -15,6 +15,15 @@ vi.mock("@/hooks/use-live-prices", () => ({ useLivePrices: vi.fn() }));
 vi.mock("@/hooks/use-mint-search", () => ({ useMintSearch }));
 afterEach(cleanup);
 
+it("keeps the watchlist outside the supported markets scroller", () => {
+  useTrending.mockReturnValue({ isPending: false, isError: false, data: [] });
+  render(createElement(MarketExplorer, { activeMint: "sol-mint" }));
+
+  const markets = screen.getByRole("list", { name: "Supported markets" });
+  const watchlist = screen.getByLabelText("Watchlist");
+  expect(markets.parentElement?.nextElementSibling).toBe(watchlist);
+});
+
 describe("MarketExplorer hydration", () => {
   it("keeps the server skeleton until mounted when the ticker already filled the cache", async () => {
     useTrending.mockReturnValue({ data: undefined, isPending: true, isError: false });
