@@ -235,6 +235,7 @@ export function PriceChart({
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
+              disabled={intervalPending}
               className="gap-2 px-2 text-xs md:hidden"
               aria-label={`Candle interval: ${interval}`}
             >
@@ -243,7 +244,10 @@ export function PriceChart({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
-            <DropdownMenuRadioGroup value={interval} onValueChange={(v) => setInterval(v as Interval)}>
+            <DropdownMenuRadioGroup
+              value={interval}
+              onValueChange={(v) => v && onIntervalChange(v as Interval)}
+            >
               {CANDLE_INTERVALS.map((i) => (
                 <DropdownMenuRadioItem key={i} value={i} className="pointer-coarse:min-h-11">
                   {i}
