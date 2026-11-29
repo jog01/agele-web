@@ -137,6 +137,10 @@ Splitters expose `separator` roles, names, controlled regions, orientation and b
 
 The shared `/trade` layout owns the shell and terminal across mint routes. It server-renders a responsive workspace skeleton until hydration, then reads `useParams` in the client-only workspace. Its Suspense boundary uses the same skeleton. Client-side token navigation updates the mint without remounting the workspace, keeping explorer filters/collapse, splitters, chart instance and activity tabs in place. Token-specific query keys refresh the summary, chart, activity and order context; order forms are keyed by mint so old amounts/reviews cannot carry into a different token.
 
+| Demo · Desktop watchlist | Demo · Mobile terminal |
+| --- | --- |
+| [![Open watchlist pinned below the market list](images/watchlist-desktop.png)](images/watchlist-desktop.png) | [![Mobile terminal without the desktop sidebar](images/watchlist-mobile.png)](images/watchlist-mobile.png) |
+
 ## Data flow
 
 See [live data flow](live-data.md) for price/leaderboard subscriptions, cache recovery, demo/trading gates, and a mock-mode screenshot.
