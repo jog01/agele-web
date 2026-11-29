@@ -50,16 +50,18 @@ export function PriceChart({
   mint,
   symbol,
   interval,
+  onIntervalChange,
   series,
   supply,
 }: {
   mint: string;
   symbol: string;
   interval: Interval;
+  onIntervalChange: (interval: Interval) => void;
   series: Pick<ReturnType<typeof useLiveCandles>, "data" | "isPending" | "isError" | "snapshotKey">;
   supply: number | null;
 }) {
-  const { setInterval, chartMode, setChartMode } = useTerminalStore();
+  const { chartMode, setChartMode } = useTerminalStore();
   const { demoMode } = useMarketDataMode();
   const { chartStyle, scaleMode, range, ma7, ma25, setChartOptions } = useTerminalStore();
   const now = useNow();
@@ -209,7 +211,7 @@ export function PriceChart({
           type="single"
           size="sm"
           value={interval}
-          onValueChange={(v) => v && setInterval(v as Interval)}
+          onValueChange={(v) => v && onIntervalChange(v as Interval)}
           aria-label="Candle interval"
         >
           {CANDLE_INTERVALS.map((i) => (

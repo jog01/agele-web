@@ -43,6 +43,10 @@ even if the token-detail price already moved. The chart legend still shows histo
 when hovering an older candle. Position replay uses a separate REST snapshot so live trades
 do not reset its zoom.
 
+When Pulse reports that a market launched less than 15 minutes before opening, the
+terminal starts at 1m to show activity within the first 15m bucket. A manual interval
+choice takes precedence for that visit; other markets retain the saved interval.
+
 ## Client wiring
 
 ```mermaid
