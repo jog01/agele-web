@@ -189,7 +189,9 @@ function HolderRow({
   onOpenThesis: (thesisId: string) => void;
 }) {
   const { trader, position, latestThesis } = holder;
-  const traderName = trader && (trader.displayName || `@${trader.handle}`);
+  const traderName =
+    trader?.displayName ||
+    (trader?.handle ? `@${trader.handle}` : shortAddress(trader?.wallet ?? holder.wallet));
   return (
     <li className="space-y-2 px-3 py-3">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -198,18 +200,20 @@ function HolderRow({
           {trader ? (
             <>
               <TraderAvatar
-                handle={trader.handle}
+                handle={trader.handle ?? traderName}
                 displayName={trader.displayName}
                 avatarUrl={trader.avatarUrl}
                 size="sm"
               />
               <div className="min-w-0">
-                {trader.wallet && traderName ? (
+                {trader.wallet ? (
                   <TraderLink wallet={trader.wallet} handle={traderName} className="block truncate text-sm" />
                 ) : (
                   <p className="truncate font-medium text-sm">{traderName}</p>
                 )}
-                {trader.displayName && <p className="truncate text-muted-foreground">@{trader.handle}</p>}
+                {trader.displayName && trader.handle && (
+                  <p className="truncate text-muted-foreground">@{trader.handle}</p>
+                )}
               </div>
             </>
           ) : (

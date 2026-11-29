@@ -440,4 +440,30 @@ describe("holders", () => {
       }),
     );
   });
+
+  it("links traders without a handle or display name using a shortened wallet", async () => {
+    get.mockResolvedValue(
+      ok({
+        ...holders,
+        holders: [
+          {
+            ...holders.holders[1],
+            trader: {
+              wallet: "trader-wallet",
+              handle: null,
+              displayName: null,
+              avatarUrl: null,
+              avgHoldSeconds: null,
+              source: "indexed",
+            },
+          },
+        ],
+      }),
+    );
+    const { wrapper } = setup(demoAuth);
+    const view = render(createElement(HoldersPanel, { mint: "mint" }), { wrapper });
+    const link = await view.findByRole("link", { name: "trad…llet" });
+    expect(link.getAttribute("href")).toBe("/traders/trader-wallet");
+    expect(view.queryByText("@null")).toBeNull();
+  });
 });
