@@ -105,6 +105,51 @@ flowchart TD
 - MA 7 and MA 25 average candle closes over complete windows only, in the
   selected denomination; no values are drawn before a full window exists.
 
+## Tiny USD prices
+
+For prices below $0.0001 in magnitude, `formatPrice` shows the count of leading
+fractional zeros in subscript: $0.0000231 becomes **$0.0₄231**. The count uses
+the rounded value. This is display-only: candle calculations, order estimates,
+and API payloads still use numbers. Market cap and percentages use their own
+formatters.
+
+```mermaid
+flowchart LR
+    REST["REST token, candle and trade snapshots"] --> N["Numeric USD prices"]
+    WS["WebSocket price ticks and trades"] --> N
+    N --> F["formatPrice"]
+    F --> UI["Token summary, lists, trades and chart labels"]
+```
+
+Existing [REST contract](../src/lib/api/schema.d.ts):
+
+| Route | Price fields |
+| --- | --- |
+| `GET /v1/tokens/{mint}` | `priceUsd` |
+| `GET /v1/tokens/trending`, `GET /v1/search?q=…` | `tokens[].priceUsd` |
+| `GET /v1/tokens/{mint}/candles` | `candles[].open/high/low/close` |
+| `GET /v1/tokens/{mint}/trades` | `trades[].priceUsd` |
+
+Live updates continue to use `token:<mint>:price` and `token:<mint>:trades`,
+both with numeric `priceUsd`. Neither the REST nor WebSocket contract changes.
+
+The [fomo token screen](images/fomo-parity/token.jpg) uses the same subscript
+convention in its price card. The [search and discovery board](design/social-v0.2/11-search-discovery.png)
+shows a plain-decimal BONK example in its right-aligned Price column; the updated
+notation keeps that hierarchy. The [mobile board](design/social-v0.2/06-mobile.png)
+is the reference for the compact single-column layout.
+
+### Desktop and mobile demo
+
+Captured from the local backend’s simulator. `GET /v1/pulse` returned
+`source: "demo"`; the token prices came from the token and candle APIs.
+The desktop example shows MIFROG at $0.0₄2615 and the mobile example shows
+POSHIB at $0.0₅5256.
+
+| Desktop (1440 px) | Mobile (390 px) |
+| --- | --- |
+| ![Demo token price, chart and activity on desktop](images/chart/demo-subscript-desktop.png) | ![Demo token price and chart on mobile](images/chart/demo-subscript-mobile.png) |
+
 ## Controls and persistence
 
 Chart preferences live in the Zustand terminal store and browser storage key
