@@ -430,7 +430,7 @@ function FeedCard({
                       imageUrl: item.imageUrl,
                     })
                   }
-                  aria-label="Open thesis replies"
+                  aria-label={`Open ${item.replyCount} thesis ${item.replyCount === 1 ? "reply" : "replies"}`}
                   className={FEED_ACTION_CLASS}
                 >
                   <MessageSquare className="size-3.5" />
