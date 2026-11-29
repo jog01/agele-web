@@ -4,7 +4,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Slider } from "radix-ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { AssetAvatar } from "@/components/common/asset-avatar";
 import { TraderLink } from "@/components/common/trader-link";
 import { PositionReplayLink } from "@/components/social/position-replay-link";
@@ -54,7 +54,9 @@ function formatHeld(seconds: number) {
 }
 
 function HoldFilter({ onCommit }: { onCommit: (range: HoldRange) => void }) {
-  const [[min, max], setRange] = useState(ANY_HOLD);
+  const [range, setRange] = useState(ANY_HOLD);
+  const committed = useRef(ANY_HOLD);
+  const [min, max] = range;
   const minLabel = HOLD_STOPS[min].label;
   const maxLabel = HOLD_STOPS[max].label;
   const label =
@@ -71,11 +73,16 @@ function HoldFilter({ onCommit }: { onCommit: (range: HoldRange) => void }) {
       <span className="positions-board-hold-value">{label}</span>
       <Slider.Root
         className="positions-board-slider"
-        defaultValue={ANY_HOLD}
+        value={range}
         max={LAST_STOP}
         preserveThumbOrder
         onValueChange={([low, high]) => setRange([low, high])}
-        onValueCommit={([low, high]) => onCommit([low, high])}
+        onValueCommit={([low, high]) => {
+          const next: HoldRange = [low, high];
+          committed.current = next;
+          onCommit(next);
+        }}
+        onPointerCancel={() => setRange(committed.current)}
       >
         <Slider.Track className="positions-board-track">
           <Slider.Range className="positions-board-range" />
@@ -121,6 +128,7 @@ function PositionRow({
             displayName={trader.displayName}
             avatarUrl={trader.avatarUrl}
             size="sm"
+            className="size-8"
           />
         </span>
         <TraderLink

@@ -161,6 +161,33 @@ it("allows the minimum hold time to reach 3m+ without setting a maximum", async 
   );
 });
 
+it("restores the committed hold range when a scroll gesture cancels a drag", async () => {
+  const get = vi.spyOn(api, "GET").mockResolvedValue(page([]));
+  vi.stubGlobal("PointerEvent", MouseEvent);
+  const view = renderBoard();
+  await view.findByText("No positions match these filters");
+  const min = view.getByRole("slider", { name: "Minimum hold time" });
+  fireEvent.focus(min);
+  fireEvent.keyDown(min, { key: "ArrowRight" });
+  await waitFor(() =>
+    expect(get).toHaveBeenLastCalledWith("/v1/leaderboard/positions", {
+      params: { query: expect.objectContaining({ minHoldSeconds: 3_600 }) },
+      signal: expect.any(AbortSignal),
+    }),
+  );
+  const committedRequests = get.mock.calls.length;
+  const slider = min.closest(".positions-board-slider")!;
+  Object.defineProperties(slider, {
+    setPointerCapture: { value: vi.fn() },
+    getBoundingClientRect: { value: () => ({ left: 0, width: 350 }) },
+  });
+  fireEvent.pointerDown(slider, { clientX: 150 });
+  expect(min.getAttribute("aria-valuetext")).toBe("3d");
+  fireEvent.pointerCancel(slider);
+  expect(min.getAttribute("aria-valuetext")).toBe("1h");
+  expect(get).toHaveBeenCalledTimes(committedRequests);
+});
+
 it("defaults to 24h, shows closed losses, and labels demo entries in mixed results", async () => {
   window.history.replaceState(null, "", "/leaderboard?tab=positions");
   const get = vi.spyOn(api, "GET").mockResolvedValue(

@@ -37,6 +37,12 @@ function resultKey(result: Result) {
   return result.kind === "token" ? `token-${result.token.mint}` : `trader-${result.trader.wallet}`;
 }
 
+function tokenMatchOrder(token: Token, query: string) {
+  if (token.symbol.toLowerCase() === query) return 0;
+  if (token.name.toLowerCase() === query) return 1;
+  return 2;
+}
+
 function readRecents(): string[] {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(RECENTS_KEY) ?? "[]");
@@ -79,7 +85,7 @@ function TokenSummary({ token }: { token: Token }) {
 }
 
 function TraderSummary({ trader }: { trader: SearchTrader }) {
-  const { avatarUrl, displayName, handle, wallet } = trader;
+  const { avatarUrl, displayName, handle, wallet, source } = trader;
   return (
     <>
       <span aria-hidden>
@@ -92,7 +98,10 @@ function TraderSummary({ trader }: { trader: SearchTrader }) {
         )}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{displayName || handle}</span>
+        <span className="flex items-center gap-2">
+          <span className="truncate font-medium">{displayName || handle}</span>
+          {source === "demo" && <span className="shrink-0 text-muted-foreground text-xs">Demo</span>}
+        </span>
         <span className="block truncate text-muted-foreground text-xs">
           @{handle} ·{" "}
           <span className="font-mono" title={wallet}>
@@ -168,7 +177,9 @@ export function SearchDialog({
       ? [exactToken]
       : []
     : q
-      ? (search.data?.tokens ?? [])
+      ? [...(search.data?.tokens ?? [])].sort(
+          (a, b) => tokenMatchOrder(a, q.toLowerCase()) - tokenMatchOrder(b, q.toLowerCase()),
+        )
       : trending.filter((token) => !recentMints.includes(token.mint));
   const tokens = filter === "Traders" ? [] : tokenMatches;
   const traders: Result[] =
@@ -462,7 +473,7 @@ export function SearchDialog({
             <kbd>↑ ↓</kbd> Navigate <span className="mx-2">·</span> <kbd>Enter</kbd> Open{" "}
             <span className="mx-2">·</span> <kbd>Esc</kbd> Close
           </span>
-          <span>Solana markets</span>
+          <span>Solana tokens &amp; traders</span>
         </div>
       </DialogContent>
     </Dialog>

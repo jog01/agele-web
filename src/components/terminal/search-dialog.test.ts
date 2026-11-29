@@ -127,6 +127,7 @@ describe("SearchDialog mixed search", () => {
     const trader = within(screen.getByRole("region", { name: "Traders" })).getByRole("button", {
       name: /Dani.*@solails.*8WXz/,
     });
+    expect(within(trader).getByText("Demo")).toBeTruthy();
     expect(vi.mocked(search)).toHaveBeenCalledExactlyOnceWith("SOL", expect.any(AbortSignal));
     fireEvent.keyDown(input, { key: "ArrowDown" });
     expect(input.getAttribute("aria-activedescendant")).toBe(trader.id);
@@ -134,8 +135,44 @@ describe("SearchDialog mixed search", () => {
     expect(push).toHaveBeenCalledWith(`/traders/${DANI.wallet}`);
   });
 
+  it("prioritizes exact token symbols then names without disturbing other API rankings", async () => {
+    const token = {
+      ...SOL,
+      decimals: 9,
+      imageUrl: null,
+      marketCapUsd: 1000,
+      liquidityUsd: 500,
+      volume24hUsd: 25,
+      holders: 4,
+    };
+    const partial = { ...token, mint: MINT, symbol: "SOLAR", name: "Solar" };
+    const exactName = { ...token, mint: JUP.mint, symbol: "SUN", name: "Sol" };
+    const partialName = { ...token, mint: "2".repeat(32), symbol: "SUNNY", name: "Solar system" };
+    vi.mocked(search).mockResolvedValue({
+      tokens: [partial, exactName, token, partialName],
+      traders: [],
+      tokensUnavailable: false,
+    });
+    const { input } = openSearch();
+    fireEvent.change(input, { target: { value: "sOl" } });
+    const rows = await within(await screen.findByRole("region", { name: "Tokens" })).findAllByRole("button");
+    expect(rows.map((row) => row.id)).toEqual([
+      expect.stringContaining(token.mint),
+      expect.stringContaining(exactName.mint),
+      expect.stringContaining(partial.mint),
+      expect.stringContaining(partialName.mint),
+    ]);
+    expect(input.getAttribute("aria-activedescendant")).toBe(rows[0].id);
+    fireEvent.submit(input.closest("form")!);
+    expect(push).toHaveBeenCalledWith(`/trade/${SOL.mint}`);
+  });
+
   it("shows trader matches alongside partial token availability and lets users filter", async () => {
-    vi.mocked(search).mockResolvedValue({ tokens: [], traders: [DANI], tokensUnavailable: true });
+    vi.mocked(search).mockResolvedValue({
+      tokens: [],
+      traders: [{ ...DANI, source: "indexed" }],
+      tokensUnavailable: true,
+    });
     fetchDetail.mockRejectedValue(new ApiError("Unknown mint", 404));
     const { input } = openSearch();
     fireEvent.change(input, { target: { value: DANI.wallet } });
@@ -143,6 +180,7 @@ describe("SearchDialog mixed search", () => {
     expect(screen.queryByText("No matches found.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Traders" }));
     expect(screen.queryByText("Some token results may be unavailable.")).toBeNull();
+    expect(screen.queryByText("Demo")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Dani/ }));
     expect(push).toHaveBeenCalledWith(`/traders/${DANI.wallet}`);
   });

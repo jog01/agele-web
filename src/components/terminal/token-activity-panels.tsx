@@ -1,10 +1,10 @@
 "use client";
 
 import { MessageSquareText } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-context";
 import { TokenAssetAvatar } from "@/components/common/token-asset-avatar";
-import { TraderLink } from "@/components/common/trader-link";
 import { PositionReplayLink } from "@/components/social/position-replay-link";
 import { type ActiveThesisThread, ThesisThreadSheet } from "@/components/social/thesis-thread-sheet";
 import { TraderAvatar } from "@/components/social/trader-avatar";
@@ -61,7 +61,7 @@ export function HoldersPanel({ mint }: { mint: string }) {
       <div className="flex flex-wrap items-center gap-2 border-border/60 border-b px-3 py-2">
         <select
           aria-label="Holder scope"
-          className="h-10 rounded-md border bg-background px-2 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8"
+          className="h-10 rounded-md border bg-background px-2 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 pointer-coarse:min-h-11 pointer-coarse:text-base"
           value={tradersOnly ? "traders" : "all"}
           onChange={(event) => setTradersOnly(event.target.value === "traders")}
         >
@@ -71,7 +71,7 @@ export function HoldersPanel({ mint }: { mint: string }) {
         <Button
           type="button"
           variant="outline"
-          className="h-10 text-xs aria-pressed:border-primary/30 aria-pressed:bg-primary/10 aria-pressed:text-primary sm:h-8"
+          className="h-10 text-xs aria-pressed:border-primary/30 aria-pressed:bg-primary/10 aria-pressed:text-primary sm:h-8 pointer-coarse:min-h-11"
           aria-pressed={thesisOnly}
           onClick={() => setThesisOnly(!thesisOnly)}
         >
@@ -81,7 +81,7 @@ export function HoldersPanel({ mint }: { mint: string }) {
           <Button
             type="button"
             variant="outline"
-            className="h-10 text-xs aria-pressed:border-primary/30 aria-pressed:bg-primary/10 aria-pressed:text-primary sm:h-8"
+            className="h-10 text-xs aria-pressed:border-primary/30 aria-pressed:bg-primary/10 aria-pressed:text-primary sm:h-8 pointer-coarse:min-h-11"
             aria-pressed={followingOnly}
             onClick={() => setFollowingViewer(followingOnly ? null : viewer)}
           >
@@ -91,7 +91,7 @@ export function HoldersPanel({ mint }: { mint: string }) {
         <label className="inline-flex items-center gap-2 text-muted-foreground">
           Min size (USD)
           <select
-            className="h-10 rounded-md border bg-background px-2 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8"
+            className="h-10 rounded-md border bg-background px-2 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 pointer-coarse:min-h-11 pointer-coarse:text-base"
             value={minimum}
             onChange={(event) => setMinimum(event.target.value)}
           >
@@ -192,38 +192,49 @@ function HolderRow({
   const traderName =
     trader?.displayName ||
     (trader?.handle ? `@${trader.handle}` : shortAddress(trader?.wallet ?? holder.wallet));
+  const identity = trader && (
+    <>
+      <TraderAvatar
+        handle={trader.handle ?? traderName}
+        displayName={trader.displayName}
+        avatarUrl={trader.avatarUrl}
+        size="sm"
+      />
+      <span className="min-w-0">
+        <span className="block truncate font-medium text-sm group-hover:text-primary group-hover:underline">
+          {traderName}
+        </span>
+        <span className="flex flex-wrap gap-x-2 text-muted-foreground">
+          {trader.displayName && trader.handle && <span className="truncate">@{trader.handle}</span>}
+          {trader.avgHoldSeconds != null && (
+            <span className="tabular whitespace-nowrap">
+              Avg. hold <span>{formatHold(trader.avgHoldSeconds)}</span>
+            </span>
+          )}
+        </span>
+      </span>
+    </>
+  );
   return (
     <li className="space-y-2 px-3 py-3">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="tabular text-muted-foreground">#{holder.rank}</span>
           {trader ? (
-            <>
-              <TraderAvatar
-                handle={trader.handle ?? traderName}
-                displayName={trader.displayName}
-                avatarUrl={trader.avatarUrl}
-                size="sm"
-              />
-              <div className="min-w-0">
-                {trader.wallet ? (
-                  <TraderLink wallet={trader.wallet} handle={traderName} className="block truncate text-sm" />
-                ) : (
-                  <p className="truncate font-medium text-sm">{traderName}</p>
-                )}
-                <div className="flex flex-wrap gap-x-2 text-muted-foreground">
-                  {trader.displayName && trader.handle && <span className="truncate">@{trader.handle}</span>}
-                  {trader.avgHoldSeconds != null && (
-                    <span className="tabular whitespace-nowrap">
-                      Avg. hold <span>{formatHold(trader.avgHoldSeconds)}</span>
-                    </span>
-                  )}
-                </div>
-              </div>
-            </>
+            trader.wallet ? (
+              <Link
+                href={`/traders/${encodeURIComponent(trader.wallet)}`}
+                aria-label={traderName}
+                className="group flex min-w-0 items-center gap-2 rounded-sm focus-visible:outline-2 focus-visible:outline-foreground/50 focus-visible:outline-offset-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+              >
+                {identity}
+              </Link>
+            ) : (
+              <div className="flex min-w-0 items-center gap-2">{identity}</div>
+            )
           ) : (
             <a
-              className="font-mono text-xs hover:underline"
+              className="inline-flex items-center rounded-sm font-mono text-xs hover:underline focus-visible:outline-2 focus-visible:outline-foreground/50 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
               href={`https://solscan.io/account/${holder.wallet}`}
               target="_blank"
               rel="noopener noreferrer"
@@ -248,7 +259,7 @@ function HolderRow({
         </div>
       </div>
       {position && (
-        <dl className="tabular grid grid-cols-2 gap-x-4 gap-y-2 @lg:flex @lg:flex-wrap @lg:gap-x-6">
+        <dl className="tabular grid grid-cols-2 gap-x-4 gap-y-2 @lg:flex @lg:flex-wrap @lg:gap-x-6 pointer-coarse:[&_dd]:flex pointer-coarse:[&_dd]:min-h-11 pointer-coarse:[&_dd]:items-center pointer-coarse:[&_dd]:gap-1">
           <div>
             <dt className="text-muted-foreground">Invested</dt>
             <dd>
@@ -261,7 +272,7 @@ function HolderRow({
                     thesisId:
                       latestThesis?.positionId === position.positionId ? latestThesis.thesisId : undefined,
                   }}
-                  className="rounded-sm underline decoration-border underline-offset-2 hover:text-primary focus-visible:text-primary"
+                  className="inline-flex items-center rounded-sm underline decoration-border underline-offset-2 hover:text-primary focus-visible:outline-2 focus-visible:outline-foreground/50 focus-visible:outline-offset-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                   aria-label={`Replay ${traderName}'s position`}
                 >
                   {formatCompactUsd(position.investedUsd)}
