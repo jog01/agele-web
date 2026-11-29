@@ -2,11 +2,27 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { usePanelSize } from "./use-panel-layout";
+import { DEFAULT_LAYOUT, usePanelLayout, usePanelSize } from "./use-panel-layout";
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.unstubAllGlobals();
+});
+
+function SavedLayout() {
+  const { layout } = usePanelLayout();
+  return createElement("output", { "data-testid": "layout" }, JSON.stringify(layout));
+}
+
+it("migrates legacy defaults per panel without erasing customized dimensions", () => {
+  const legacy = { markets: 248, ticket: 330, chart: 0.68, order: 0.72 };
+  localStorage.setItem("agele-panel-layout-v1", JSON.stringify(legacy));
+  render(createElement(SavedLayout));
+  const expected = { ...DEFAULT_LAYOUT, ticket: 330, order: 0.72 };
+  expect(screen.getByTestId("layout").textContent).toBe(JSON.stringify(expected));
+  expect(localStorage.getItem("agele-panel-layout-v2")).toBe(JSON.stringify(expected));
+  expect(localStorage.getItem("agele-panel-layout-v1")).toBe(JSON.stringify(legacy));
 });
 
 function Panel({ error }: { error: boolean }) {

@@ -71,7 +71,7 @@ export function OrderTicket({
   if (!token) return <OrderSkeleton />;
 
   return (
-    <section aria-label="Order ticket" className="rounded-md bg-card p-2.5">
+    <section aria-label="Order ticket" className="terminal-order-ticket rounded-md bg-card p-2.5">
       <div className="mb-1.5 flex h-6 items-center justify-between">
         <h2 className="font-semibold text-xs tracking-tight">
           Trade{" "}
@@ -86,7 +86,7 @@ export function OrderTicket({
             <Button
               variant="ghost"
               size="icon"
-              className="size-6 pointer-coarse:size-8"
+              className="size-6 pointer-coarse:size-11"
               aria-label="Trade settings"
             >
               <Settings2 className="size-3.5" />
@@ -362,7 +362,7 @@ export function PositionCard({ symbol }: { symbol: string }) {
 
 export function MarketContext({ token }: { token: Token | undefined }) {
   return (
-    <section aria-label="About this market" className="rounded-md bg-card p-2.5 text-[11px]">
+    <section aria-label="About this market" className="terminal-market-context bg-card p-4 text-[11px]">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="font-semibold text-[13px]">About {token?.symbol ?? "this market"}</h2>
         <span className="text-muted-foreground">Solana spot</span>

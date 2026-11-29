@@ -3,7 +3,16 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { PanelResizer } from "./panel-resizer";
-import { clamp, DEFAULT_LAYOUT, panelWidths, parseLayout } from "./use-panel-layout";
+import {
+  ACTIVITY_MIN_HEIGHT,
+  CHART_MIN_HEIGHT,
+  clamp,
+  DEFAULT_LAYOUT,
+  PANEL_GAP,
+  panelWidths,
+  parseLayout,
+  terminalMinimumHeight,
+} from "./use-panel-layout";
 
 afterEach(cleanup);
 
@@ -22,38 +31,43 @@ it("sanitizes saved dimensions and malformed storage", () => {
 });
 
 it.each([480, 960, 2400])("round-trips height limits for a %ipx panel", (height) => {
-  const space = height - 6;
-  for (const pixels of [220, height - 166]) {
+  const space = height - PANEL_GAP;
+  for (const pixels of [220, space - 160]) {
     const chart = pixels / space;
     expect(parseLayout(JSON.stringify({ chart })).chart).toBe(chart);
   }
-  for (const pixels of [230, height - 106]) {
+  for (const pixels of [230, space - 100]) {
     const order = pixels / space;
     expect(parseLayout(JSON.stringify({ order })).order).toBe(order);
   }
+});
+
+it.each([66, 167])("keeps both center panels usable below a %ipx summary", (summary) => {
+  const content = terminalMinimumHeight(summary) - summary - 4 * PANEL_GAP;
+  expect(content - CHART_MIN_HEIGHT).toBeGreaterThanOrEqual(ACTIVITY_MIN_HEIGHT);
 });
 
 it.each([1016, 1024, 1272, 1432, 1899])("reserves center space in a %ipx desktop workspace", (width) => {
   for (const collapsed of [false, true]) {
     for (const layout of [{ markets: 380, ticket: 440 }, DEFAULT_LAYOUT]) {
       const sizes = panelWidths(width, true, collapsed, layout);
-      expect(width - sizes.markets - sizes.ticket - 12).toBeGreaterThanOrEqual(360);
+      expect(width - sizes.markets - sizes.ticket - 2 * PANEL_GAP).toBeGreaterThanOrEqual(360);
       expect(sizes.markets).toBeLessThanOrEqual(sizes.marketsMax);
       expect(sizes.ticket).toBeLessThanOrEqual(sizes.ticketMax);
       const marketsFirst = panelWidths(width, true, collapsed, { ...layout, markets: sizes.marketsMax });
       const railFirst = panelWidths(width, true, collapsed, { ...layout, ticket: sizes.ticketMax });
-      expect(width - marketsFirst.markets - marketsFirst.ticket - 12).toBeGreaterThanOrEqual(360);
-      expect(width - railFirst.markets - railFirst.ticket - 12).toBeGreaterThanOrEqual(360);
+      expect(width - marketsFirst.markets - marketsFirst.ticket - 2 * PANEL_GAP).toBeGreaterThanOrEqual(360);
+      expect(width - railFirst.markets - railFirst.ticket - 2 * PANEL_GAP).toBeGreaterThanOrEqual(360);
     }
   }
 });
 
 it("uses viewport layout rather than padded content width at the lg breakpoint", () => {
-  const desktop = panelWidths(1016, true, false, { markets: 380, ticket: 440 });
-  expect(desktop).toMatchObject({ markets: 204, marketsMax: 204, ticket: 440 });
-  const tablet = panelWidths(760, false, false, { markets: 380, ticket: 440 });
-  expect(tablet.ticket).toBe(394);
-  expect(760 - tablet.ticket - 6).toBe(360);
+  const desktop = panelWidths(1000, true, false, { markets: 380, ticket: 440 });
+  expect(desktop).toMatchObject({ markets: 200, marketsMax: 200, ticket: 416 });
+  const tablet = panelWidths(744, false, false, { markets: 380, ticket: 440 });
+  expect(tablet.ticket).toBe(372);
+  expect(744 - tablet.ticket - PANEL_GAP).toBe(360);
 });
 
 it("exposes a named, bounded keyboard-operable window splitter", () => {
