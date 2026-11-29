@@ -7,21 +7,31 @@ import { AuthContext, demoAuth } from "@/components/auth/auth-context";
 import type { Notification } from "@/lib/api/notifications";
 import { NotificationCenter, notificationGroups, notificationHref } from "./notification-center";
 
-const { list, demoList, demoUnreadCount, viewer, settings, saveSettings, unreadCount, markRead } = vi.hoisted(
-  () => ({
-    list: vi.fn(),
-    demoList: vi.fn(),
-    demoUnreadCount: vi.fn(),
-    viewer: vi.fn(),
-    settings: vi.fn(),
-    saveSettings: vi.fn(),
-    unreadCount: vi.fn(),
-    markRead: vi.fn(),
-  }),
-);
+const {
+  list,
+  hasDemoSource,
+  demoList,
+  demoUnreadCount,
+  viewer,
+  settings,
+  saveSettings,
+  unreadCount,
+  markRead,
+} = vi.hoisted(() => ({
+  list: vi.fn(),
+  hasDemoSource: vi.fn(),
+  demoList: vi.fn(),
+  demoUnreadCount: vi.fn(),
+  viewer: vi.fn(),
+  settings: vi.fn(),
+  saveSettings: vi.fn(),
+  unreadCount: vi.fn(),
+  markRead: vi.fn(),
+}));
 vi.mock("@/lib/api/notifications", () => ({
   notificationsApi: {
     list,
+    hasDemoSource,
     demoList,
     demoUnreadCount,
     viewer,
@@ -82,6 +92,7 @@ function setup(
   unread = 0,
   demoMode = false,
 ) {
+  hasDemoSource.mockResolvedValue(demoMode);
   viewer.mockResolvedValue(me);
   unreadCount.mockResolvedValue({ unreadCount: unread });
   settings.mockResolvedValue({ traderActivity: true, sound: false });
@@ -91,7 +102,7 @@ function setup(
     createElement(
       QueryClientProvider,
       { client },
-      createElement(AuthContext, { value: auth }, createElement(NotificationCenter, { demoMode })),
+      createElement(AuthContext, { value: auth }, createElement(NotificationCenter)),
     ),
   );
 }
@@ -208,7 +219,7 @@ it("does not request private notifications for guests on a configured app", asyn
   });
   setup({ ...demoAuth, configured: true, login });
   fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
-  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
   await waitFor(() => expect(login).toHaveBeenCalledOnce());
   expect(list).not.toHaveBeenCalled();
 });
@@ -233,10 +244,11 @@ it("shows the sign-in gate when the backend declines keyless demo access", async
   expect(settings).not.toHaveBeenCalled();
 });
 
-it("loads the keyless demo inbox and persists local read state without private requests", async () => {
+it("loads the keyless demo inbox with Privy configured and persists reads without private requests", async () => {
+  const guest = { ...demoAuth, configured: true };
   demoList.mockResolvedValue({ source: "demo", items: [liked, follow], nextCursor: null });
   demoUnreadCount.mockResolvedValue({ unreadCount: 2 });
-  setup(demoAuth, undefined, 0, true);
+  setup(guest, undefined, 0, true);
   fireEvent.click(await screen.findByRole("button", { name: "Notifications, 2 unread" }));
   expect(await screen.findByText("Demo")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Notification settings" })).toBeNull();
@@ -248,7 +260,7 @@ it("loads the keyless demo inbox and persists local read state without private r
   await screen.findByText("You’re all caught up.");
 
   cleanup();
-  setup(demoAuth, undefined, 0, true);
+  setup(guest, undefined, 0, true);
   fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
   await screen.findByText("You’re all caught up.");
   expect(screen.queryByRole("button", { name: "Mark all as read" })).toBeNull();

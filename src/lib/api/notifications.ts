@@ -15,6 +15,10 @@ const demoApi = createClient<paths>({
 });
 
 export const notificationsApi = {
+  async hasDemoSource(signal?: AbortSignal) {
+    const pulse = unwrap(await api.GET("/v1/pulse", { params: { query: { limit: 1 } }, signal }));
+    return pulse.source === "demo";
+  },
   async list(auth: SocialAuth, cursor?: string, signal?: AbortSignal) {
     return unwrap(
       await api.GET("/v1/me/notifications", {

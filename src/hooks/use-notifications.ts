@@ -181,12 +181,20 @@ function useNewTradeSound(
   }, [viewer, page, enabled, audio, soundArmed]);
 }
 
-export function useNotifications(open: boolean, demoMode: boolean) {
+export function useNotifications(open: boolean) {
   const auth = useAuth();
   const client = useQueryClient();
   const account = auth.authenticated ? (auth.walletAddress ?? auth.userLabel) : null;
   const viewer = account ? `account:${account}` : null;
-  const demo = auth.ready && !auth.authenticated && demoMode;
+  const guest = auth.ready && !auth.authenticated;
+  const demoSource = useQuery({
+    queryKey: ["notifications", "demo-source"],
+    queryFn: ({ signal }) => notificationsApi.hasDemoSource(signal),
+    enabled: guest,
+    retry: false,
+    staleTime: REFRESH_MS,
+  });
+  const demo = guest && demoSource.data === true;
   const { demoReadIds, markDemoRead } = useDemoReadState();
   const sound = useAlertSound(viewer);
   const settingsKey = ["notifications", viewer, "settings"] as const;
@@ -257,6 +265,7 @@ export function useNotifications(open: boolean, demoMode: boolean) {
     auth,
     enabled,
     demo,
+    checkingDemo: guest && demoSource.isLoading,
     demoReadIds,
     markDemoRead,
     list,

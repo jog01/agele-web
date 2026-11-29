@@ -33,7 +33,8 @@ flowchart LR
 The frontend uses generated types from [Agele's OpenAPI](https://github.com/jog01/agele/blob/2c0a510/openapi.json).
 All inbox routes are under `/v1/me/notifications`. Signed-in accounts use a
 Privy bearer token; signed-in demo accounts receive their own seeded inbox.
-In the signed-out web demo, the inbox and unread-count GET requests send
+When the public Pulse endpoint reports `source: "demo"`, the signed-out web
+inbox and unread-count GET requests send
 `X-Agele-Demo-Viewer: 1` without a bearer. The API returns the fixed seeded
 viewer's demo rows with `source: "demo"`. The header does not grant access in
 live mode, and a supplied bearer takes precedence. If keyless access is

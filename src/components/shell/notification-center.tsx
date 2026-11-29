@@ -250,12 +250,13 @@ function NotificationSettings({ notifications }: { notifications: ReturnType<typ
 
 type Panel = "inbox" | "settings" | Thesis;
 
-export function NotificationCenter({ demoMode }: { demoMode: boolean }) {
+export function NotificationCenter() {
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<Panel>("inbox");
   const loginOnClose = useRef(false);
-  const notifications = useNotifications(open, demoMode);
-  const { auth, enabled, demo, demoReadIds, markDemoRead, list, count, markRead } = notifications;
+  const notifications = useNotifications(open);
+  const { auth, enabled, demo, checkingDemo, demoReadIds, markDemoRead, list, count, markRead } =
+    notifications;
   const now = useNow(30_000);
   const source = list.data?.pages[0]?.source;
   const serverItems = [
@@ -355,7 +356,7 @@ export function NotificationCenter({ demoMode }: { demoMode: boolean }) {
             <ThesisThreadBody thread={panel} focusPostId={panel.postId} embedded />
           ) : panel === "settings" && auth.authenticated ? (
             <NotificationSettings notifications={notifications} />
-          ) : !auth.ready || (enabled && (list.isPending || now === null)) ? (
+          ) : !auth.ready || checkingDemo || (enabled && (list.isPending || now === null)) ? (
             <NotificationSkeleton />
           ) : !enabled ? (
             <div className="space-y-3 py-8 text-center text-muted-foreground text-sm">
