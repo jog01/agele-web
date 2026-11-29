@@ -4,6 +4,7 @@
 }
 .terminal-center {
   gap: var(--terminal-gap);
+  container: terminal-center / inline-size;
 }
 .terminal-chart {
   height: clamp(240px, 35.55svh, 360px);
@@ -61,6 +62,19 @@
   padding: 12px 16px;
   line-height: 20px;
   overflow-wrap: anywhere;
+}
+@container terminal-center (min-width: 640px) {
+  .terminal-summary {
+    flex-direction: row;
+  }
+  .terminal-summary-identity {
+    flex: 1;
+  }
+  .terminal-summary-stats {
+    flex-shrink: 0;
+    border-top-width: 0;
+    border-left-width: 1px;
+  }
 }
 .terminal-chart-toolbar button {
   padding-inline: 8px;

@@ -45,9 +45,9 @@ export function AssetSummary({
   return (
     <section
       aria-label={`${token.symbol} summary`}
-      className="terminal-summary flex shrink-0 flex-col rounded-md border bg-card xl:flex-row"
+      className="terminal-summary flex shrink-0 flex-col rounded-md border bg-card"
     >
-      <div className="terminal-summary-identity min-w-0 xl:flex-1">
+      <div className="terminal-summary-identity min-w-0">
         <div className="terminal-summary-avatar">
           <AssetAvatar imageUrl={token.imageUrl} className="size-8" />
         </div>
@@ -87,7 +87,7 @@ export function AssetSummary({
           <Button className="terminal-summary-trade h-11 px-5 md:hidden">Trade</Button>
         </SheetTrigger>
       </div>
-      <dl className="grid grid-cols-4 divide-x divide-border/60 border-t border-border/60 xl:shrink-0 xl:border-t-0 xl:border-l">
+      <dl className="terminal-summary-stats grid grid-cols-4 divide-x divide-border/60 border-t border-border/60">
         <Stat label="Market cap" value={formatCompactUsd(marketCap)} />
         <Stat label="24h volume" value={formatCompactUsd(token.volume24hUsd)} />
         <Stat label="Liquidity" value={formatCompactUsd(token.liquidityUsd)} />
