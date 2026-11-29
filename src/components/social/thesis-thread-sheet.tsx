@@ -37,10 +37,16 @@ export function ThesisThreadSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const focusReturn = useDialogFocusReturn();
+  const [snapshot, setSnapshot] = useState(thread);
+  // Preserve the thread while the sheet fades out, rather than flashing empty.
+  if (thread && JSON.stringify(thread) !== JSON.stringify(snapshot)) setSnapshot(thread);
+  const displayed = thread ?? snapshot;
   return (
     <Sheet open={Boolean(thread)} onOpenChange={onOpenChange}>
       <SheetContent {...focusReturn} side="right" className="flex flex-col gap-0 p-0 sm:max-w-lg">
-        {thread ? <ThesisThreadBody key={`${thread.mint}:${thread.thesisId}`} thread={thread} /> : null}
+        {displayed ? (
+          <ThesisThreadBody key={`${displayed.mint}:${displayed.thesisId}`} thread={displayed} />
+        ) : null}
       </SheetContent>
     </Sheet>
   );
