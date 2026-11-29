@@ -121,6 +121,7 @@ function PositionRow({
             displayName={trader.displayName}
             avatarUrl={trader.avatarUrl}
             size="sm"
+            className="size-8"
           />
         </span>
         <TraderLink
