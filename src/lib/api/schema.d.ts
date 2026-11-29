@@ -1298,7 +1298,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Newest notifications first, including seeded data for the signed-in user in demo mode. */
+        /** @description Newest notifications first, including seeded data for demo viewers and signed-in demo users. */
         get: {
             parameters: {
                 query?: {
@@ -1329,7 +1329,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Missing or invalid token */
+                /** @description Missing or invalid bearer token, or no valid demo viewer header in demo mode */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -1382,7 +1382,7 @@ export interface paths {
                         "application/json": components["schemas"]["NotificationUnreadCount"];
                     };
                 };
-                /** @description Missing or invalid token */
+                /** @description Missing or invalid bearer token, or no valid demo viewer header in demo mode */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -1447,7 +1447,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Missing or invalid token */
+                /** @description Missing or invalid bearer token */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -1509,7 +1509,7 @@ export interface paths {
                         "application/json": components["schemas"]["NotificationUnreadCount"];
                     };
                 };
-                /** @description Missing or invalid token */
+                /** @description Missing or invalid bearer token */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -1561,7 +1561,7 @@ export interface paths {
                         "application/json": components["schemas"]["AlertSettings"];
                     };
                 };
-                /** @description Missing or invalid token */
+                /** @description Missing or invalid bearer token */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -1612,7 +1612,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Missing or invalid token */
+                /** @description Missing or invalid bearer token */
                 401: {
                     headers: {
                         [name: string]: unknown;

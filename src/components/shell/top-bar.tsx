@@ -96,7 +96,7 @@ export function TopBar({ section, onSearch }: { section?: NavSection; onSearch?:
             Deposit
           </Button>
         </div>
-        <NotificationCenter />
+        <NotificationCenter demoMode={DEMO_MODE} />
         <AccountMenu />
       </div>
     </header>

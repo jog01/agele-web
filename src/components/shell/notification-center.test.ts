@@ -7,16 +7,29 @@ import { AuthContext, demoAuth } from "@/components/auth/auth-context";
 import type { Notification } from "@/lib/api/notifications";
 import { NotificationCenter, notificationGroups, notificationHref } from "./notification-center";
 
-const { list, viewer, settings, saveSettings, unreadCount, markRead } = vi.hoisted(() => ({
-  list: vi.fn(),
-  viewer: vi.fn(),
-  settings: vi.fn(),
-  saveSettings: vi.fn(),
-  unreadCount: vi.fn(),
-  markRead: vi.fn(),
-}));
+const { list, demoList, demoUnreadCount, viewer, settings, saveSettings, unreadCount, markRead } = vi.hoisted(
+  () => ({
+    list: vi.fn(),
+    demoList: vi.fn(),
+    demoUnreadCount: vi.fn(),
+    viewer: vi.fn(),
+    settings: vi.fn(),
+    saveSettings: vi.fn(),
+    unreadCount: vi.fn(),
+    markRead: vi.fn(),
+  }),
+);
 vi.mock("@/lib/api/notifications", () => ({
-  notificationsApi: { list, viewer, settings, saveSettings, unreadCount, markRead },
+  notificationsApi: {
+    list,
+    demoList,
+    demoUnreadCount,
+    viewer,
+    settings,
+    saveSettings,
+    unreadCount,
+    markRead,
+  },
 }));
 vi.mock("@/components/social/thesis-thread-sheet", () => ({
   ThesisThreadBody: ({ thread, focusPostId }: { thread: { thesisId: string }; focusPostId: string }) =>
@@ -63,7 +76,12 @@ const trade = {
 } satisfies Notification;
 const clients: QueryClient[] = [];
 
-function setup(auth = demoAuth, me: object = { walletAddress: null, wallets: [] }, unread = 0) {
+function setup(
+  auth = demoAuth,
+  me: object = { walletAddress: null, wallets: [] },
+  unread = 0,
+  demoMode = false,
+) {
   viewer.mockResolvedValue(me);
   unreadCount.mockResolvedValue({ unreadCount: unread });
   settings.mockResolvedValue({ traderActivity: true, sound: false });
@@ -73,7 +91,7 @@ function setup(auth = demoAuth, me: object = { walletAddress: null, wallets: [] 
     createElement(
       QueryClientProvider,
       { client },
-      createElement(AuthContext, { value: auth }, createElement(NotificationCenter)),
+      createElement(AuthContext, { value: auth }, createElement(NotificationCenter, { demoMode })),
     ),
   );
 }
@@ -83,6 +101,7 @@ afterEach(() => {
   for (const client of clients.splice(0)) client.clear();
   vi.resetAllMocks();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 it("groups entries by calendar day and week in the viewer’s timezone", () => {
@@ -201,6 +220,43 @@ it("explains the sign-in requirement without requesting a keyless demo inbox", a
   expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
   expect(list).not.toHaveBeenCalled();
   expect(unreadCount).not.toHaveBeenCalled();
+  expect(demoList).not.toHaveBeenCalled();
+  expect(demoUnreadCount).not.toHaveBeenCalled();
+});
+
+it("shows the sign-in gate when the backend declines keyless demo access", async () => {
+  demoList.mockResolvedValue(null);
+  demoUnreadCount.mockResolvedValue(null);
+  setup(demoAuth, undefined, 0, true);
+  fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+  await screen.findByText("Notifications require sign-in, which isn’t configured here.");
+  expect(settings).not.toHaveBeenCalled();
+});
+
+it("loads the keyless demo inbox and persists local read state without private requests", async () => {
+  demoList.mockResolvedValue({ source: "demo", items: [liked, follow], nextCursor: null });
+  demoUnreadCount.mockResolvedValue({ unreadCount: 2 });
+  setup(demoAuth, undefined, 0, true);
+  fireEvent.click(await screen.findByRole("button", { name: "Notifications, 2 unread" }));
+  expect(await screen.findByText("Demo")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Notification settings" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /liked/i }));
+  await screen.findByText("thesis/version");
+  fireEvent.click(screen.getByRole("button", { name: "Back to notifications" }));
+  expect(screen.getByRole("button", { name: "Notifications, 1 unread", hidden: true })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Mark all as read" }));
+  await screen.findByText("You’re all caught up.");
+
+  cleanup();
+  setup(demoAuth, undefined, 0, true);
+  fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+  await screen.findByText("You’re all caught up.");
+  expect(screen.queryByRole("button", { name: "Mark all as read" })).toBeNull();
+  expect(demoList).toHaveBeenCalled();
+  expect(demoUnreadCount).toHaveBeenCalled();
+  for (const request of [list, viewer, unreadCount, markRead, settings, saveSettings]) {
+    expect(request).not.toHaveBeenCalled();
+  }
 });
 
 it("authenticates the private socket, refreshes the open inbox, and saves server settings", async () => {
