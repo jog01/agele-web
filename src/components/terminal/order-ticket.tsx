@@ -92,20 +92,18 @@ export function OrderTicket({
               <Settings2 className="size-3.5" />
             </Button>
           </DialogTrigger>
-          {settingsOpen && (
-            <OrderPresetSettings
-              key={instantScope}
-              presets={presets}
-              instant={instant}
-              live={swap.instantBuyAvailable}
-              slippage={SLIPPAGE_PCT}
-              onSave={(next, enabled) => {
-                savePresets(next);
-                setInstantFor(enabled ? instantScope : null);
-                setSettingsOpen(false);
-              }}
-            />
-          )}
+          <OrderPresetSettings
+            key={instantScope}
+            presets={presets}
+            instant={instant}
+            live={swap.instantBuyAvailable}
+            slippage={SLIPPAGE_PCT}
+            onSave={(next, enabled) => {
+              savePresets(next);
+              setInstantFor(enabled ? instantScope : null);
+              setSettingsOpen(false);
+            }}
+          />
         </Dialog>
       </div>
       <ToggleGroup

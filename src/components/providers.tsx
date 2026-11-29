@@ -18,7 +18,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <TooltipProvider delayDuration={200}>
+        <TooltipProvider>
           {children}
           <Suspense fallback={null}>
             <PositionReplayModal />

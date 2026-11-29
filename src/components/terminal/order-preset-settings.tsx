@@ -71,26 +71,22 @@ export function useOrderPresets() {
   return [presets, save] as const;
 }
 
-export function OrderPresetSettings({
-  presets,
-  instant,
-  live,
-  slippage,
-  onSave,
-}: {
+type SettingsProps = {
   presets: Presets;
   instant: boolean;
   live: boolean;
   slippage: number;
   onSave: (presets: Presets, instant: boolean) => void;
-}) {
+};
+
+function OrderPresetSettingsBody({ presets, instant, live, slippage, onSave }: SettingsProps) {
   const id = useId();
   const [draft, setDraft] = useState(presets);
   const [instantDraft, setInstantDraft] = useState(instant);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   return (
-    <DialogContent className="max-h-[90dvh] overflow-y-auto">
+    <>
       <DialogHeader>
         <DialogTitle>Trade settings</DialogTitle>
         <DialogDescription>Customize the four presets on each side of the order ticket.</DialogDescription>
@@ -192,6 +188,14 @@ export function OrderPresetSettings({
           </Button>
         </DialogFooter>
       </form>
+    </>
+  );
+}
+
+export function OrderPresetSettings(props: SettingsProps) {
+  return (
+    <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <OrderPresetSettingsBody {...props} />
     </DialogContent>
   );
 }
