@@ -202,3 +202,55 @@ it("uses 1m for young launches without changing established markets or overridin
   unmount();
   client.clear();
 });
+
+it("changes the interval from the mobile dropdown without calling global setInterval", async () => {
+  mockChartViewport();
+  const setIntervalSpy = vi.spyOn(globalThis, "setInterval");
+  const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+  const token: Token = {
+    mint: "sol",
+    symbol: "SOL",
+    name: "Solana",
+    decimals: 9,
+    imageUrl: null,
+    priceUsd: 100,
+    marketCapUsd: 10000,
+    priceChange24hPct: 0,
+    liquidityUsd: 0,
+    volume24hUsd: 0,
+    holders: 0,
+  };
+  client.setQueryData(tokenQueries.detail("sol").queryKey, token);
+  client.setQueryData(tokenQueries.candles("sol", "15m", "live").queryKey, [
+    { time: 0, open: 100, high: 102, low: 99, close: 101, volume: 3 },
+  ]);
+  client.setQueryData(tokenQueries.candles("sol", "5m", "live").queryKey, [
+    { time: 0, open: 100, high: 106, low: 99, close: 105, volume: 4 },
+  ]);
+
+  const { unmount } = render(
+    createElement(QueryClientProvider, { client }, createElement(Terminal, { mint: "sol" })),
+  );
+
+  const trigger = screen.getByRole("button", { name: "Candle interval: 15m" });
+  expect(trigger.hasAttribute("disabled")).toBe(true);
+
+  act(() =>
+    client.setQueryData(pulseQuery.queryKey, { source: "demo", new: [], finalStretch: [], migrated: [] }),
+  );
+  await waitFor(() => expect(trigger.hasAttribute("disabled")).toBe(false));
+
+  setIntervalSpy.mockClear();
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+  const option5m = await screen.findByRole("menuitemradio", { name: "5m" });
+  fireEvent.click(option5m);
+
+  await waitFor(() => expect(screen.getByRole("button", { name: "Candle interval: 5m" })).toBeTruthy());
+  expect(useTerminalStore.getState().interval).toBe("5m");
+  expect(setData).toHaveBeenLastCalledWith([expect.objectContaining({ close: 105 })]);
+  expect(setIntervalSpy.mock.calls.some(([handler]) => typeof handler === "string")).toBe(false);
+
+  setIntervalSpy.mockRestore();
+  unmount();
+  client.clear();
+});
