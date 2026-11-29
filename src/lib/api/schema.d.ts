@@ -2521,7 +2521,7 @@ export interface paths {
                     scope?: "global" | "following";
                     cursor?: string;
                     limit?: number;
-                    /** @description Comma-separated eventType values: bought,sold,closed,thesis,milestone,multi-user,new-trader */
+                    /** @description Comma-separated eventType values: bought,increased,sold,closed,thesis,milestone,multi-user,new-trader,price-spike,new-listing. Default is trades and theses; system rows are opt-in */
                     types?: string;
                     minSizeUsd?: number | null;
                     minPortfolioUsd?: number | null;
@@ -4374,8 +4374,11 @@ export interface components {
             /** @enum {string} */
             side: "buy" | "sell";
             amountUsd: number;
-            /** @enum {string} */
-            eventType: "bought" | "sold" | "closed";
+            /**
+             * @description increased: a buy into a position that is already open
+             * @enum {string}
+             */
+            eventType: "bought" | "increased" | "sold" | "closed";
             tokenAmount: number;
             /** Format: uuid */
             positionId: string | null;
@@ -4410,6 +4413,12 @@ export interface components {
             side: "buy" | "sell";
             amountUsd: number;
             traderCount: number;
+            /** @description Up to five traders in the group, latest first */
+            members: {
+                wallet: string;
+                handle: string;
+                avatarUrl: string | null;
+            }[];
             marketCapUsd: number | null;
         } | {
             handle: string;
@@ -4437,6 +4446,8 @@ export interface components {
             wallet: string;
             amountUsd: number;
             realizedPnlUsd: number;
+            /** Format: uuid */
+            positionId: string | null;
             marketCapUsd: number | null;
         } | {
             handle: string;
@@ -4462,7 +4473,45 @@ export interface components {
             /** @enum {string} */
             eventType: "new-trader";
             wallet: string;
+            bio: string | null;
             marketCapUsd: number | null;
+        } | {
+            /** Format: uuid */
+            id: string;
+            mint: string;
+            symbol: string;
+            imageUrl: string | null;
+            /** @description Unix seconds */
+            createdAt: number;
+            /** @enum {string} */
+            source: "demo" | "indexed";
+            marketCapUsd: number | null;
+            /** @enum {string} */
+            kind: "price-spike";
+            /** @enum {string} */
+            eventType: "price-spike";
+            /** @description Close of the window over its open, in percent */
+            priceChangePct: number;
+            windowSeconds: number;
+            priceUsd: number;
+            volumeUsd: number;
+        } | {
+            /** Format: uuid */
+            id: string;
+            mint: string;
+            symbol: string;
+            imageUrl: string | null;
+            /** @description Unix seconds */
+            createdAt: number;
+            /** @enum {string} */
+            source: "demo" | "indexed";
+            marketCapUsd: number | null;
+            /** @enum {string} */
+            kind: "new-listing";
+            /** @enum {string} */
+            eventType: "new-listing";
+            venue: string;
+            creator: string;
         };
         ThesisThread: {
             comments: components["schemas"]["Comment"][];
