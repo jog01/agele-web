@@ -96,10 +96,11 @@ function NotificationRow({
   const href = notificationHref(item);
   const readOnlyAction = !thesis && !href && unread;
   const rowClass =
-    "grid w-full grid-cols-[32px_minmax(0,1fr)_auto] items-start gap-3 rounded-md px-1.5 py-3.5 text-left";
+    "grid w-full grid-cols-[6px_32px_minmax(0,1fr)_auto] items-start gap-2 rounded-md py-3.5 pr-1.5 text-left";
   const actionClass = "hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring";
   const content = (
     <>
+      <span aria-hidden="true" className={cn("mt-3.5 size-1.5 rounded-full", unread && "bg-primary")} />
       <span aria-hidden="true">
         <TraderAvatar handle={actorName} avatarUrl={actor?.avatarUrl} />
       </span>
@@ -121,7 +122,6 @@ function NotificationRow({
       </span>
       <span className="flex min-h-8 items-center gap-2">
         {token && <AssetAvatar imageUrl={token.imageUrl} className="size-6" />}
-        {unread && <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />}
       </span>
     </>
   );
@@ -168,7 +168,7 @@ function NotificationSkeleton() {
     <div role="status" aria-label="Loading notifications" className="space-y-5 py-4">
       <Skeleton className="h-4 w-12" />
       {[1, 2, 3].map((row) => (
-        <div key={row} aria-hidden="true" className="flex gap-3 border-border/60 border-b py-3 pl-1.5">
+        <div key={row} aria-hidden="true" className="flex gap-2 border-border/60 border-b py-3 pl-3.5">
           <Skeleton className="size-8 shrink-0 rounded-full" />
           <div className="flex-1 space-y-2">
             <Skeleton className="h-3 w-24" />
@@ -322,20 +322,6 @@ export function NotificationCenter() {
               Demo
             </Badge>
           )}
-          {panel === "inbox" && auth.authenticated && hasUnread && (
-            <Button
-              variant="ghost"
-              className="ml-auto min-h-10 text-xs pointer-coarse:min-h-11"
-              disabled={markRead.isPending}
-              onClick={() =>
-                void markRead
-                  .mutateAsync(null)
-                  .catch(() => toast.error("Couldn’t mark all notifications as read."))
-              }
-            >
-              Mark all as read
-            </Button>
-          )}
           <SheetDescription className="sr-only">Activity and updates for your account.</SheetDescription>
         </SheetHeader>
         <div className="workspace-scrollbars min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6">
@@ -374,6 +360,22 @@ export function NotificationCenter() {
             </div>
           ) : (
             <>
+              {hasUnread && (
+                <div className="flex justify-end pt-2">
+                  <Button
+                    variant="ghost"
+                    className="min-h-10 text-xs pointer-coarse:min-h-11"
+                    disabled={markRead.isPending}
+                    onClick={() =>
+                      void markRead
+                        .mutateAsync(null)
+                        .catch(() => toast.error("Couldn’t mark all notifications as read."))
+                    }
+                  >
+                    Mark all as read
+                  </Button>
+                </div>
+              )}
               {items.length === 0 && !list.hasNextPage && (
                 <div className="space-y-1 py-8 text-center text-sm">
                   <p className="font-medium">No notifications yet</p>

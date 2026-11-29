@@ -5,6 +5,16 @@ screens). The timeline keeps server order and groups items into Today, This week
 (starting Monday), and Earlier in the viewer’s local time. Opening a notification
 never places a trade.
 
+## Demo screenshots
+
+| Desktop (1440 × 900) | Mobile (390 × 844) |
+| --- | --- |
+| ![Desktop drawer in the signed-out demo build](./images/notification-center-guest-desktop.png) | ![Mobile drawer in the signed-out demo build](./images/notification-center-guest-mobile.png) |
+
+These show the sign-in gate, not a populated inbox. To exercise the seeded inbox,
+run the backend with `CHAIN_SOURCE=demo` and `MARKET_DATA_PROVIDER=indexed`,
+configure Privy in both apps, and sign in.
+
 ```mermaid
 flowchart LR
   API["Paginated notification inbox"] --> Timeline["Today / This week / Earlier"]
@@ -17,18 +27,40 @@ flowchart LR
 
 ## API and synchronization
 
-- `GET /v1/me/notifications?limit=25&cursor=…` returns `{source, items, nextCursor}`.
-  The server owns ordering, grouping, timestamps, actor counts, and read status.
-- Under the same prefix, `GET /unread-count`, `PUT /{id}/read`, and `PUT /read-all`
-  return the updated unread count. `GET /settings` returns `{traderActivity,sound}`
-  and `PUT /settings` replaces both values.
-- The private socket authenticates with a fresh Privy access token and subscribes
-  to `user:<wallet>:notifications`. A `{type: "changed"}` event refreshes inbox,
-  unread count, and settings. The inbox also polls while open and refreshes on
-  window focus.
-- All notification routes require a bearer, including in demo mode. The backend
-  copies its seed inbox for each signed-in demo account so read state is private.
-  There are no browser-side demo fixtures.
+The frontend uses generated types from [Agele's OpenAPI](https://github.com/jog01/agele/blob/2dae35a/openapi.json).
+All inbox routes are under `/v1/me/notifications` and require a Privy bearer token,
+including in demo mode. The backend gives each signed-in demo account its own
+seeded inbox; there are no browser-side demo fixtures.
+
+| Method | Path suffix | Request | 200 response |
+| --- | --- | --- | --- |
+| GET | None | Optional `limit` (integer 1–100, default 25), optional opaque `cursor` (up to 256 characters; omit for first page) | `{ source, items: Notification[], nextCursor }`; source is `indexed` or `demo`, next cursor is a string or null |
+| GET | `/unread-count` | None | `{ unreadCount: number }`; each unread group counts as one |
+| PUT | `/{id}/read` | Item or group ID in the path | `{ unreadCount: number }` |
+| PUT | `/read-all` | None | `{ unreadCount: number }` |
+| GET | `/settings` | None | `{ traderActivity: boolean, sound: boolean }` |
+| PUT | `/settings` | Both booleans: `{ traderActivity, sound }` | `{ traderActivity: boolean, sound: boolean }` |
+
+An inbox item has `id`, `createdAt` and nullable `readAt` (Unix seconds),
+`actorCount`, and up to three `actors` with nullable `wallet`, `handle`,
+`displayName`, and `avatarUrl`. The server owns sorting, grouping, and read
+state. The top-level `kind` determines `target`:
+
+| Kind | Target |
+| --- | --- |
+| `thesis_like`, `thesis_comment` | `wallet`, `positionId`, `thesisId`, `commentId`, `mint`, `symbol`, nullable `imageUrl` |
+| `trader_trade` | `wallet`, nullable `positionId`, `sizeUsd`, `side` (`buy` or `sell`), `mint`, `symbol`, nullable `imageUrl` |
+| `follow` | Nullable `wallet` |
+| `leaderboard` | `window` (`24h`, `7d`, or `30d`), `rank`, nullable `previousRank` |
+
+- Use `GET /v1/me` for `walletAddress`, or fall back to a linked Solana wallet
+  (primary first, then address order). On `/ws`, send
+  `{op: "authenticate", token}` with a fresh Privy token, wait for
+  `{type: "authenticated"}`, then send `{op: "subscribe", topic}` for
+  `user:<wallet>:notifications`. The gateway sends
+  `{type: "event", topic, data: {type: "changed"}}`. Refresh inbox, unread count,
+  and settings on this event and on reconnect. The inbox also polls while open
+  and refreshes on window focus.
 - Device audio requires a browser gesture, even when the synced sound preference
   is already enabled. Once armed, sound plays for new trade notifications when
   the account’s sound setting is on, not for changes to existing items.
@@ -36,7 +68,7 @@ flowchart LR
 Thesis notifications use the supplied mint and thesis ID to open the thread and
 focus the post or reply in `target.commentId`. The actor is not the thesis owner.
 Trade notifications use the supplied wallet, mint, and position episode ID. When
-that ID is absent, the row stays informational instead of opening a different episode.
+that ID is absent, the row can be marked read without opening a different episode.
 
 ## Design gaps in the current backend contract
 
