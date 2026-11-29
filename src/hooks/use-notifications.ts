@@ -13,6 +13,28 @@ import {
 import { resolveWsUrl } from "@/lib/realtime";
 
 const REFRESH_MS = 30_000;
+const DEMO_READ_KEY = "agele:demo-notifications:read";
+
+function useDemoReadState() {
+  const [ids, setIds] = useState<Set<string>>(() => {
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem(DEMO_READ_KEY) ?? "[]");
+      return new Set(Array.isArray(value) ? value.filter((id) => typeof id === "string") : []);
+    } catch {
+      return new Set();
+    }
+  });
+
+  function markDemoRead(readIds: string[]) {
+    const next = new Set([...ids, ...readIds]);
+    setIds(next);
+    try {
+      localStorage.setItem(DEMO_READ_KEY, JSON.stringify([...next]));
+    } catch {}
+  }
+
+  return { demoReadIds: ids, markDemoRead };
+}
 
 function playAlert(audio: AudioContext | null) {
   if (audio?.state !== "running") return;
@@ -164,11 +186,21 @@ export function useNotifications(open: boolean) {
   const client = useQueryClient();
   const account = auth.authenticated ? (auth.walletAddress ?? auth.userLabel) : null;
   const viewer = account ? `account:${account}` : null;
-  const enabled = auth.ready && viewer !== null;
+  const guest = auth.ready && !auth.authenticated;
+  const demoSource = useQuery({
+    queryKey: ["notifications", "demo-source"],
+    queryFn: ({ signal }) => notificationsApi.hasDemoSource(signal),
+    enabled: guest,
+    retry: false,
+    staleTime: REFRESH_MS,
+  });
+  const demo = guest && demoSource.data === true;
+  const { demoReadIds, markDemoRead } = useDemoReadState();
   const sound = useAlertSound(viewer);
   const settingsKey = ["notifications", viewer, "settings"] as const;
-  const countKey = ["notifications", viewer, "unread-count"] as const;
-  const listKey = ["notifications", viewer, "list"] as const;
+  const inbox = demo ? "demo" : viewer;
+  const countKey = ["notifications", inbox, "unread-count"] as const;
+  const listKey = ["notifications", inbox, "list"] as const;
 
   const me = useQuery({
     queryKey: ["notifications", viewer, "viewer"],
@@ -178,17 +210,19 @@ export function useNotifications(open: boolean) {
   });
   const list = useInfiniteQuery({
     queryKey: listKey,
-    queryFn: ({ pageParam, signal }) => notificationsApi.list(auth, pageParam, signal),
+    queryFn: ({ pageParam, signal }) =>
+      demo ? notificationsApi.demoList(signal) : notificationsApi.list(auth, pageParam, signal),
     initialPageParam: undefined as string | undefined,
-    getNextPageParam: ({ nextCursor }) => nextCursor ?? undefined,
-    enabled: enabled && (open || sound.soundArmed),
+    getNextPageParam: (page) => page?.nextCursor ?? undefined,
+    enabled: demo || (auth.ready && !!account && (open || sound.soundArmed)),
     refetchInterval: open || sound.soundArmed ? REFRESH_MS : false,
     refetchOnWindowFocus: true,
   });
   const count = useQuery({
     queryKey: countKey,
-    queryFn: ({ signal }) => notificationsApi.unreadCount(auth, signal),
-    enabled: auth.ready && !!account,
+    queryFn: ({ signal }) =>
+      demo ? notificationsApi.demoUnreadCount(signal) : notificationsApi.unreadCount(auth, signal),
+    enabled: demo || (auth.ready && !!account),
     refetchInterval: REFRESH_MS,
   });
   const markRead = useMutation({
@@ -224,7 +258,21 @@ export function useNotifications(open: boolean) {
           (a.address < b.address ? -1 : Number(a.address > b.address)),
       )[0]?.address;
   usePrivateInbox(wallet, viewer, auth.getAccessToken);
-  useNewTradeSound(viewer, list.data?.pages[0], settings.data?.sound === true, sound);
+  useNewTradeSound(viewer, list.data?.pages[0] ?? undefined, settings.data?.sound === true, sound);
 
-  return { auth, enabled, list, count, markRead, settings, saveSettings, ...sound };
+  const enabled = (auth.ready && !!account) || (demo && list.data?.pages[0] !== null);
+  return {
+    auth,
+    enabled,
+    demo,
+    checkingDemo: guest && demoSource.isLoading,
+    demoReadIds,
+    markDemoRead,
+    list,
+    count,
+    markRead,
+    settings,
+    saveSettings,
+    ...sound,
+  };
 }

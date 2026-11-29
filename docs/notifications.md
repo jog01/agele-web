@@ -9,11 +9,12 @@ never places a trade.
 
 | Desktop (1440 × 900) | Mobile (390 × 844) |
 | --- | --- |
-| ![Desktop drawer in the signed-out demo build](./images/notification-center-guest-desktop.png) | ![Mobile drawer in the signed-out demo build](./images/notification-center-guest-mobile.png) |
+| ![Populated desktop drawer, signed-out demo](./images/notification-center-guest-desktop.png) | ![Populated mobile drawer, signed-out demo](./images/notification-center-guest-mobile.png) |
 
-These show the sign-in gate, not a populated inbox. To exercise the seeded inbox,
-run the backend with `CHAIN_SOURCE=demo` and `MARKET_DATA_PROVIDER=indexed`,
-configure Privy in both apps, and sign in.
+To reproduce the screenshots, run the backend with the demo chain (no Yellowstone
+credentials) and `MARKET_DATA_PROVIDER=indexed`. Open the bell in the signed-out
+web demo. No Privy credentials are needed. A production-mode API also needs
+`DEMO_KEYLESS_NOTIFICATIONS=true`.
 
 ```mermaid
 flowchart LR
@@ -23,14 +24,28 @@ flowchart LR
   Timeline --> Profile["Follower profile"]
   Timeline --> Leaderboard["Leaderboard window"]
   Timeline --> Read["Mark an opened item or the whole inbox read"]
+  Read -->|Signed out in demo| Browser["Store read IDs in this browser"]
+  Read -->|Signed in| API
 ```
 
 ## API and synchronization
 
-The frontend uses generated types from [Agele's OpenAPI](https://github.com/jog01/agele/blob/2dae35a/openapi.json).
-All inbox routes are under `/v1/me/notifications` and require a Privy bearer token,
-including in demo mode. The backend gives each signed-in demo account its own
-seeded inbox; there are no browser-side demo fixtures.
+The frontend uses generated types from [Agele's OpenAPI](https://github.com/jog01/agele/blob/2c0a510/openapi.json).
+All inbox routes are under `/v1/me/notifications`. Signed-in accounts use a
+Privy bearer token; signed-in demo accounts receive their own seeded inbox.
+When the public Pulse endpoint reports `source: "demo"`, the signed-out web
+inbox and unread-count GET requests send
+`X-Agele-Demo-Viewer: 1` without a bearer. The API returns the fixed seeded
+viewer's demo rows with `source: "demo"`. The header does not grant access in
+live mode, and a supplied bearer takes precedence. If keyless access is
+rejected, the drawer shows the sign-in state. There are no browser-side demo
+fixtures.
+
+The keyless drawer reads all pages so its badge and mark-all cover the full
+seeded inbox. It stores read IDs in `localStorage` and never sends a read
+mutation. Read state survives reloads in the same browser and does not affect
+signed-in accounts. Settings, account lookup, and the private socket still
+require sign-in.
 
 | Method | Path suffix | Request | 200 response |
 | --- | --- | --- | --- |
@@ -44,7 +59,7 @@ seeded inbox; there are no browser-side demo fixtures.
 An inbox item has `id`, `createdAt` and nullable `readAt` (Unix seconds),
 `actorCount`, and up to three `actors` with nullable `wallet`, `handle`,
 `displayName`, and `avatarUrl`. The server owns sorting, grouping, and read
-state. The top-level `kind` determines `target`:
+state for signed-in accounts. The top-level `kind` determines `target`:
 
 | Kind | Target |
 | --- | --- |
@@ -84,7 +99,12 @@ sequenceDiagram
   participant API as Agele REST API
   participant WS as Private alerts socket
   Viewer->>Web: Open drawer
-  opt Signed-in account
+  alt Signed-out demo
+    Web->>API: GET inbox and unread count with X-Agele-Demo-Viewer: 1
+    API-->>Web: Seeded demo rows and unread count
+    Viewer->>Web: Open an alert or mark all read
+    Web->>Web: Save read IDs in localStorage
+  else Signed-in account
     Web->>API: GET /v1/me/notifications
     API-->>Web: source, items, nextCursor
     Web->>API: GET /v1/me
