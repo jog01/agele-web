@@ -4,6 +4,7 @@ import { type CSSProperties, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useLiveCandles } from "@/hooks/use-live-candles";
+import { usePanelTransition } from "@/hooks/use-panel-transition";
 import { useToken } from "@/lib/api/queries";
 import { tokenSupply } from "@/lib/candles";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,7 @@ import {
   usePanelSize,
 } from "./use-panel-layout";
 import "./terminal.css";
+import "./terminal-motion.css";
 
 export function Terminal({ mint }: { mint: string }) {
   const { data: token, isError } = useToken(mint);
@@ -34,6 +36,7 @@ export function Terminal({ mint }: { mint: string }) {
   const marketCap = close !== undefined && supply !== null ? close * supply : token?.marketCapUsd;
   const [sheetSide, setSheetSide] = useState<Side | null>(null);
   const [explorerCollapsed, setExplorerCollapsed] = useState(false);
+  const transitionPanels = usePanelTransition();
   const id = useId();
   const { layout, update } = usePanelLayout();
   const workspace = usePanelSize();
@@ -74,7 +77,7 @@ export function Terminal({ mint }: { mint: string }) {
         <MarketExplorer
           activeMint={mint}
           collapsed={explorerCollapsed}
-          onToggle={() => setExplorerCollapsed((v) => !v)}
+          onToggle={(event) => transitionPanels(() => setExplorerCollapsed((v) => !v), event.detail === 0)}
         />
       </div>
       <PanelResizer

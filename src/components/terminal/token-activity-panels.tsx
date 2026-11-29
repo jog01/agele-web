@@ -203,15 +203,15 @@ function HolderRow({
         size="sm"
       />
       <span className="min-w-0">
-        <span className="flex items-center gap-1 font-medium text-sm group-hover:text-primary group-hover:underline">
+        <span className="flex items-center gap-1 font-medium text-xs group-hover:text-primary group-hover:underline">
           <span className="truncate">{traderName}</span>
           <VerifiedBadge verified={trader.verified} />
         </span>
         <span className="flex flex-wrap gap-x-2 text-muted-foreground">
           {trader.displayName && trader.handle && <span className="truncate">@{trader.handle}</span>}
           {trader.avgHoldSeconds != null && (
-            <span className="tabular whitespace-nowrap">
-              Avg. hold <span>{formatHold(trader.avgHoldSeconds)}</span>
+            <span className="whitespace-nowrap">
+              Avg. hold <span className="tabular">{formatHold(trader.avgHoldSeconds)}</span>
             </span>
           )}
         </span>
@@ -251,18 +251,19 @@ function HolderRow({
             </span>
           )}
         </div>
-        <div className="tabular ml-auto text-right">
+        <div className="ml-auto text-right">
           <p>
             <span className="text-muted-foreground">Position value </span>
-            <span className="font-semibold">{formatUsd(holder.valueUsd)}</span>
+            <span className="tabular font-semibold">{formatUsd(holder.valueUsd)}</span>
           </p>
           <p className="text-muted-foreground">
-            {formatAmount(holder.amount)} tokens · {formatPct(holder.pctSupply, { signed: false })} of supply
+            <span className="tabular">{formatAmount(holder.amount)}</span> tokens ·{" "}
+            <span className="tabular">{formatPct(holder.pctSupply, { signed: false })}</span> of supply
           </p>
         </div>
       </div>
       {position && (
-        <dl className="tabular grid grid-cols-2 gap-x-4 gap-y-2 @lg:flex @lg:flex-wrap @lg:gap-x-6 pointer-coarse:[&_dd]:flex pointer-coarse:[&_dd]:min-h-11 pointer-coarse:[&_dd]:items-center pointer-coarse:[&_dd]:gap-1">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 @lg:flex @lg:flex-wrap @lg:gap-x-6 [&_dd]:font-mono [&_dd]:tabular-nums pointer-coarse:[&_dd]:flex pointer-coarse:[&_dd]:min-h-11 pointer-coarse:[&_dd]:items-center pointer-coarse:[&_dd]:gap-1">
           <div>
             <dt className="text-muted-foreground">Invested</dt>
             <dd>

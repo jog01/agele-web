@@ -1,0 +1,134 @@
+/* CSS transitions retarget from the current frame when an overlay is interrupted. */
+[data-slot="dialog-overlay"],
+[data-slot="dialog-content"],
+[data-slot="sheet-overlay"],
+[data-slot="sheet-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"],
+[data-slot="tooltip-content"] {
+  --motion-enter: 200ms;
+  --motion-exit: 150ms;
+  --motion-x: 0px;
+  --motion-y: 6px;
+  --motion-scale: 0.985;
+  animation: none;
+  opacity: 1;
+  transition-property: transform, opacity;
+  transition-duration: var(--motion-enter);
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-slot="dialog-overlay"],
+[data-slot="sheet-overlay"] {
+  transition-property: opacity;
+}
+
+[data-slot="sheet-overlay"],
+[data-slot="sheet-content"] {
+  --motion-enter: 240ms;
+  --motion-exit: 180ms;
+}
+
+[data-slot="sheet-content"] {
+  --motion-scale: 1;
+}
+
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"] {
+  --motion-enter: 180ms;
+  --motion-exit: 130ms;
+  --motion-scale: 0.98;
+}
+
+[data-slot="tooltip-content"] {
+  --motion-enter: 150ms;
+  --motion-exit: 100ms;
+  transition-property: opacity;
+}
+
+[data-slot="dropdown-menu-content"][data-side="bottom"],
+[data-slot="dropdown-menu-sub-content"][data-side="bottom"] {
+  --motion-y: -4px;
+}
+[data-slot="dropdown-menu-content"][data-side="top"],
+[data-slot="dropdown-menu-sub-content"][data-side="top"] {
+  --motion-y: 4px;
+}
+[data-slot="dropdown-menu-content"][data-side="left"],
+[data-slot="dropdown-menu-sub-content"][data-side="left"] {
+  --motion-x: 4px;
+  --motion-y: 0px;
+}
+[data-slot="dropdown-menu-content"][data-side="right"],
+[data-slot="dropdown-menu-sub-content"][data-side="right"] {
+  --motion-x: -4px;
+  --motion-y: 0px;
+}
+[data-slot="sheet-content"][data-side="bottom"] {
+  --motion-y: 16px;
+}
+[data-slot="sheet-content"][data-side="top"] {
+  --motion-y: -16px;
+}
+[data-slot="sheet-content"][data-side="left"] {
+  --motion-x: -16px;
+  --motion-y: 0px;
+}
+[data-slot="sheet-content"][data-side="right"] {
+  --motion-x: 16px;
+  --motion-y: 0px;
+}
+
+/* Radix Presence waits for this exit marker; movement remains interruptible. */
+@keyframes agele-presence-exit {
+  from,
+  to {
+    visibility: visible;
+  }
+}
+
+:is(
+  [data-slot="dialog-overlay"],
+  [data-slot="dialog-content"],
+  [data-slot="sheet-overlay"],
+  [data-slot="sheet-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="tooltip-content"]
+)[data-state="closed"] {
+  animation: agele-presence-exit var(--motion-exit) linear;
+  opacity: 0;
+  transition-duration: var(--motion-exit);
+}
+
+:is(
+  [data-slot="dialog-content"],
+  [data-slot="sheet-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"]
+)[data-state="closed"] {
+  transform: translate(var(--motion-x), var(--motion-y)) scale(var(--motion-scale));
+}
+
+@starting-style {
+  [data-slot="dialog-overlay"][data-state="open"],
+  [data-slot="sheet-overlay"][data-state="open"],
+  [data-slot="tooltip-content"][data-state="delayed-open"] {
+    opacity: 0;
+  }
+  :is(
+    [data-slot="dialog-content"],
+    [data-slot="sheet-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"]
+  )[data-state="open"] {
+    opacity: 0;
+    transform: translate(var(--motion-x), var(--motion-y)) scale(var(--motion-scale));
+  }
+}
+
+/* Search is a frequent keyboard action, not an entrance sequence. */
+[data-motion="instant"] {
+  animation: none;
+  transition: none;
+}

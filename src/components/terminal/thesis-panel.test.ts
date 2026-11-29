@@ -17,6 +17,10 @@ vi.mock("@/lib/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/client")>()),
   api: { GET: get, POST: post, PUT: put, DELETE: del },
 }));
+// Component tests must not connect to the live demo WebSocket.
+vi.mock("@/lib/realtime", () => ({
+  realtime: { subscribe: () => () => {}, onReconnect: () => () => {} },
+}));
 
 const mint = "So11111111111111111111111111111111111111112";
 const signedIn: AuthState = {

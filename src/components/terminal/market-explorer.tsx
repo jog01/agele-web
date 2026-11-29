@@ -11,7 +11,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { type MouseEventHandler, useEffect, useMemo, useState } from "react";
 import { AssetAvatar } from "@/components/common/asset-avatar";
 import { ChangeText } from "@/components/common/change-text";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,7 @@ export function MarketExplorer({
 }: {
   activeMint: string;
   collapsed?: boolean;
-  onToggle?: () => void;
+  onToggle?: MouseEventHandler<HTMLButtonElement>;
 }) {
   const markets = useTrending();
   const { watchlist, toggleWatch } = useTerminalStore();

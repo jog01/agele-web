@@ -153,7 +153,7 @@ export function ActivityPanel({ mint }: { mint: string }) {
   return (
     <section
       aria-label="Market activity"
-      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border bg-card text-xs"
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border bg-card text-xs [&_[data-slot=table]]:text-xs [&_[data-slot=table-head]]:text-xs [&_[data-slot=tabs-content]]:text-xs"
     >
       <Tabs defaultValue="activity" className="flex min-h-0 min-w-0 flex-1 flex-col gap-0">
         <div className="min-w-0 shrink-0 overflow-x-auto border-b">

@@ -286,7 +286,7 @@ function ThesisPanelBody({ mint }: { mint: string }) {
                       {now ? `${timeAgo(c.createdAt, now)} ago` : ""}
                     </span>
                   </div>
-                  <p className="whitespace-pre-wrap text-foreground/95 text-sm leading-6">{c.body}</p>
+                  <p className="whitespace-pre-wrap text-foreground/95 text-xs leading-5">{c.body}</p>
                   <div className="mt-2.5 flex items-center gap-3.5 text-muted-foreground text-xs">
                     <button
                       type="button"
