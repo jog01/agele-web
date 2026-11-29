@@ -127,8 +127,8 @@
   }
 }
 
-/* Search is a frequent keyboard action, not an entrance sequence. */
-[data-motion="instant"] {
+/* Match closed-state specificity so instant dismissal also skips Presence's exit marker. */
+[data-slot][data-motion="instant"] {
   animation: none;
   transition: none;
 }
